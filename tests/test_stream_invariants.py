@@ -1,0 +1,161 @@
+"""Tag-enforcement / invariant suite for the role-tagged event stream.
+
+Each test corresponds to a failure mode found empirically on MIMIC-IV demo data
+(see stream_builder/FINDINGS.md). New failure modes must add a test here.
+
+Runs against the open-access `mimic4_demo` dataset via the active wmbio profile
+(set WMB_PROFILE=joshinou). If the dataset is unavailable the data-backed tests
+skip; the pure-unit tests (router, sort key) always run.
+"""
+from __future__ import annotations
+
+from datetime import datetime, timedelta
+
+import pytest
+
+from stream_builder import build_stream, order_stream, visits_for
+from stream_builder.chart_routing import route_chart_item
+from stream_builder.events import Event, Role, TimeResolution, sort_key
+
+N_SUBJECTS = 20
+
+
+@pytest.fixture(scope="module")
+def streams() -> dict[int, list[Event]]:
+    """Build streams for the first N demo subjects once."""
+    try:
+        from stream_builder.loaders import DemoLoader
+
+        loader = DemoLoader(profile=None)  # honors WMB_PROFILE
+    except Exception as exc:  # noqa: BLE001 - environment/profile not configured
+        pytest.skip(f"demo data/profile unavailable: {exc}")
+    out: dict[int, list[Event]] = {}
+    for sid in loader.subject_ids[:N_SUBJECTS]:
+        out[sid] = build_stream(loader, sid)
+    if not out:
+        pytest.skip("no demo subjects loaded")
+    return out
+
+
+def _by_admission(stream: list[Event]) -> dict[int, list[Event]]:
+    groups: dict[int, list[Event]] = {}
+    for e in stream:
+        if e.visit_id is not None:
+            groups.setdefault(e.visit_id, []).append(e)
+    return groups
+
+
+# --------------------------------------------------------------------------- #
+# Leakage guard (the whole point) — F-5/F-6
+# --------------------------------------------------------------------------- #
+def test_no_label_before_same_admission_condition(streams):
+    """Within an admission, no condition may occur at/after any label time.
+
+    A label at or before a condition would enter history_{<=t} used to predict
+    that condition -> leakage. Admission grouped by visit_id (hadm_id), which
+    must be consistent across hosp and icu sources (F-6).
+    """
+    for sid, stream in streams.items():
+        for hadm, evs in _by_admission(stream).items():
+            labels = [e for e in evs if e.role is Role.LABEL]
+            conds = [e for e in evs if e.role is Role.CONDITION]
+            if not (labels and conds):
+                continue
+            earliest_label = min(e.event_time for e in labels)
+            offenders = [c for c in conds if c.event_time >= earliest_label]
+            assert not offenders, (
+                f"subject {sid} adm {hadm}: {len(offenders)} condition(s) at/after "
+                f"label time {earliest_label}; first={offenders[0].value!r}"
+            )
+
+
+def test_label_roles_only_from_label_sources(streams):
+    """LABEL events come only from discharge-coded sources (no stray labels)."""
+    label_sources = {"diagnoses_icd", "drgcodes"}
+    for sid, stream in streams.items():
+        for e in stream:
+            if e.role is Role.LABEL:
+                assert e.source_table in label_sources, (
+                    f"subject {sid}: unexpected label source {e.source_table}"
+                )
+
+
+# --------------------------------------------------------------------------- #
+# Role resolution — F-1 (no unknown / table-level chartevents tag)
+# --------------------------------------------------------------------------- #
+def test_every_event_has_a_resolved_role(streams):
+    for sid, stream in streams.items():
+        for e in stream:
+            assert isinstance(e.role, Role), f"subject {sid}: unresolved role"
+
+
+def test_chartevents_never_label(streams):
+    """chartevents routes to condition or action only — never label/unknown."""
+    for sid, stream in streams.items():
+        for e in stream:
+            if e.source_table == "chartevents":
+                assert e.role in (Role.CONDITION, Role.ACTION), (
+                    f"subject {sid}: chartevents tagged {e.role}"
+                )
+
+
+# --------------------------------------------------------------------------- #
+# Timestamp normalization — date-only events
+# --------------------------------------------------------------------------- #
+def test_day_resolution_events_anchored_at_noon(streams):
+    """Date-only events are anchored at 12:00 and carry the imputed flag, so two
+    date-only events on the same day are never ordered by sub-day precision."""
+    for sid, stream in streams.items():
+        for e in stream:
+            if e.time_resolution is TimeResolution.DAY:
+                assert (e.event_time.hour, e.event_time.minute) == (12, 0), (
+                    f"subject {sid}: day-resolution event not at noon: {e.event_time}"
+                )
+                assert e.time_imputed is True
+
+
+def test_admission_labels_are_imputed_admission_resolution(streams):
+    for sid, stream in streams.items():
+        for e in stream:
+            if e.source_table in ("diagnoses_icd", "drgcodes"):
+                assert e.time_resolution is TimeResolution.ADMISSION
+                assert e.time_imputed is True
+
+
+def test_stream_is_deterministically_ordered(streams):
+    """Re-sorting an already-built stream is a no-op (total, stable order)."""
+    for sid, stream in streams.items():
+        assert [sort_key(e) for e in stream] == [
+            sort_key(e) for e in order_stream(stream)
+        ], f"subject {sid}: stream not in canonical order"
+
+
+# --------------------------------------------------------------------------- #
+# Pure unit tests (no data) — router + sort key
+# --------------------------------------------------------------------------- #
+@pytest.mark.parametrize(
+    "category,label,param,expected",
+    [
+        ("Respiratory", "Respiratory Rate", "Numeric", Role.CONDITION),
+        ("Respiratory", "O2 saturation pulseoxymetry", "Numeric", Role.CONDITION),
+        ("Respiratory", "Inspired O2 Fraction", "Numeric", Role.ACTION),
+        ("Respiratory", "PEEP set", "Numeric", Role.ACTION),
+        ("Respiratory", "Ventilator Type", "Text", Role.ACTION),
+        ("Alarms", "Heart Rate Alarm - High", "Numeric", Role.ACTION),
+        ("Routine Vital Signs", "Heart Rate", "Numeric", Role.CONDITION),
+        ("Care Plans", "Care Plan", "Text", None),
+        ("MD Progress Note", "Progress Note", "Text", None),
+    ],
+)
+def test_route_chart_item(category, label, param, expected):
+    """The named failure: ventilator settings & alarm limits must NOT be condition."""
+    assert route_chart_item(category, label, param) is expected
+
+
+def test_condition_sorts_before_label_on_tie():
+    t = datetime(2020, 1, 1, 12, 0)
+    cond = Event(1, 1, None, t, TimeResolution.MINUTE, False, Role.CONDITION,
+                 "labevents", "x", "x", "v", 0)
+    label = Event(1, 1, None, t, TimeResolution.ADMISSION, True, Role.LABEL,
+                  "diagnoses_icd", "y", "y", "w", 0)
+    assert order_stream([label, cond]) == [cond, label]
