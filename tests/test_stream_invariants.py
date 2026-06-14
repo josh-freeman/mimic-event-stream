@@ -9,6 +9,7 @@ skip; the pure-unit tests (router, sort key) always run.
 """
 from __future__ import annotations
 
+import re
 from datetime import datetime, timedelta
 
 import pytest
@@ -21,14 +22,19 @@ N_SUBJECTS = 20
 
 
 @pytest.fixture(scope="module")
-def streams() -> dict[int, list[Event]]:
-    """Build streams for the first N demo subjects once."""
+def loader():
+    """The demo data loader (honors WMB_PROFILE / WMB_MIMIC4_DEMO_DIR)."""
     try:
         from stream_builder.loaders import DemoLoader
 
-        loader = DemoLoader(profile=None)  # honors WMB_PROFILE
+        return DemoLoader(profile=None)
     except Exception as exc:  # noqa: BLE001 - environment/profile not configured
         pytest.skip(f"demo data/profile unavailable: {exc}")
+
+
+@pytest.fixture(scope="module")
+def streams(loader) -> dict[int, list[Event]]:
+    """Build streams for the first N demo subjects once."""
     out: dict[int, list[Event]] = {}
     for sid in loader.subject_ids[:N_SUBJECTS]:
         out[sid] = build_stream(loader, sid)
@@ -97,6 +103,57 @@ def test_chartevents_never_label(streams):
                 assert e.role in (Role.CONDITION, Role.ACTION), (
                     f"subject {sid}: chartevents tagged {e.role}"
                 )
+
+
+# --------------------------------------------------------------------------- #
+# Chart<->lab echo dedup — F-2
+# --------------------------------------------------------------------------- #
+def _analyte_token(label_text: str) -> str:
+    """Coarse analyte identity: drop parentheticals, units, sample qualifiers."""
+    s = re.sub(r"\(.*?\)", "", label_text.lower())
+    s = re.sub(r"[^a-z ]", " ", s)
+    for q in ("whole blood", "blood", "serum", "plasma", "arterial", "venous",
+              "calc", "calculated", "measured"):
+        s = s.replace(q, " ")
+    return " ".join(s.split())
+
+
+def _first_float(value: str) -> float | None:
+    m = re.search(r"-?\d+\.?\d*", value)
+    return float(m.group()) if m else None
+
+
+def test_no_chart_lab_echo_survives(streams, loader):
+    """The same measurement must not be double-counted from labevents AND a
+    Labs-category chartevents item at the same minute (F-2).
+
+    labevents is authoritative; the Labs-category chartevents echo must be
+    deduped out. An echo = same subject+minute, same analyte token, same value.
+    """
+    labs_ids = {
+        int(i) for i in loader.d_items.index[loader.d_items["category"] == "Labs"]
+    }
+    offenders: list[tuple[int, datetime, str]] = []
+    for sid, stream in streams.items():
+        by_min: dict[datetime, list[Event]] = {}
+        for e in stream:
+            if e.role is Role.CONDITION:
+                by_min.setdefault(e.event_time, []).append(e)
+        for t, evs in by_min.items():
+            lab_keys = {
+                (_analyte_token(e.label_text), _first_float(e.value))
+                for e in evs
+                if e.source_table == "labevents"
+            }
+            for e in evs:
+                if e.source_table == "chartevents" and int(e.code) in labs_ids:
+                    key = (_analyte_token(e.label_text), _first_float(e.value))
+                    if key[1] is not None and key in lab_keys:
+                        offenders.append((sid, t, e.value))
+    assert not offenders, (
+        f"{len(offenders)} chart-lab echoes survived dedup; "
+        f"first={offenders[0]}"
+    )
 
 
 # --------------------------------------------------------------------------- #

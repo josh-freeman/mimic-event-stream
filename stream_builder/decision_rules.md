@@ -72,3 +72,13 @@ demo patients.
 ## 6. Rejected invariant
 "No event_time > dischtime" — **rejected**: 339 demo events legitimately occur
 after `dischtime` (discharge meds, final labs). We do not clamp or drop them.
+
+## 7. Chart↔lab echo dedup (F-2)
+`labevents` is the authoritative lab source. A `chartevents` Labs-category
+**condition** is dropped iff a `labevents` condition exists at the same
+`(subject_id, event_time minute)` with the same analyte token and the same
+numeric value (`stream_builder/dedup.py`). Chart-only point-of-care items with no
+same-minute lab are kept. Applied **before** label re-anchoring (§3) so anchors
+reflect the deduped event set. ⚠ Catches exact-name echoes only; **synonym**
+echoes (HCO3/Bicarbonate, BUN/Urea Nitrogen, Phosphorous/Phosphate) still survive
+— pending a curated synonym-map decision (F-2b, see FINDINGS).

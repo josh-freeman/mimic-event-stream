@@ -63,16 +63,53 @@ field on `Event`.
 
 ---
 
-## OPEN (engineering — no clinician needed)
+### F-2 — `chartevents` Labs-category echoes `labevents` (RESOLVED for exact-name)
+The same measurement is counted twice at the same minute — both `condition`. The
+ICU `chartevents` 'Labs' category re-charts values that also resolve in
+`labevents`. Empirically: **161** Labs-category chart itemids, **25,954** chart
+rows; **3,132** same-minute analyte+value collisions across the first 20 demo
+subjects. Example (subject 10000032, 2180-07-23 21:45):
+```
+CHART Sodium (serum): 132.0   ||  LAB Sodium: 132.0     <- same value, same minute
+CHART Potassium (serum): 4.7  ||  LAB Potassium: 4.7
+CHART Creatinine (serum): 0.5 ||  LAB Creatinine: 0.5
+```
+**Fix:** `stream_builder/dedup.py::dedup_chart_lab_echoes` — `labevents` is
+authoritative; a Labs-category chartevents condition is dropped iff a labevents
+condition exists at the same `(subject_id, minute)` with the same analyte token
+and numeric value. Chart-only point-of-care items (no same-minute lab) are kept.
+Result: 3,132 echoes dropped, **0 surviving** (was 3,132).
+Test: `test_no_chart_lab_echo_survives`.
 
-### F-2 — `chartevents` echoes `labevents` (deferred per Q3)
-Same measurement twice at the same minute, e.g. whole-blood potassium appears in
-both tables. Per your call, revisit dedup after F-1; many echoes now route
-differently. Still double-counts residual Labs-category chart items. No fix yet.
+---
+
+## OPEN (needs a decision)
+
+### F-2b — synonym echoes survive the exact-name dedup (found by inspection)
+After F-2, eyeballing the cleaned 21:45 window of subject 10000032 showed four
+Labs-category chart items still duplicating a labevents value because they are
+**lab synonyms** the analyte-token matcher cannot equate:
+```
+CHART HCO3 (serum): 21.0       ==  LAB Bicarbonate: 21.0      (HCO3 = bicarbonate)
+CHART BUN: 33.0                ==  LAB Urea Nitrogen: 33.0    (BUN = urea nitrogen)
+CHART Phosphorous: 2.4         ==  LAB Phosphate: 2.4         (phosphorous ~ phosphate)
+CHART Calcium non-ionized: 9.3 ==  LAB Calcium, Total: 9.3    (UNCERTAIN — same analyte?)
+```
+A curated chart↔lab synonym crosswalk would catch these, but a wrong merge
+**silently drops real data**, so this is flagged rather than guessed. See the
+NEEDS-HUMAN-JUDGMENT question below.
 
 ---
 
 ## NEEDS HUMAN JUDGMENT (do NOT guess — for joshinou + clinicians)
+
+- **F-2b (chart↔lab synonym map).** Build a curated synonym crosswalk so HCO3=
+  Bicarbonate, BUN=Urea Nitrogen, Phosphorous=Phosphate (etc.) dedup too? The
+  standard synonyms are safe; ambiguous ones (e.g. Calcium non-ionized vs Total,
+  ionized vs total calcium, "Glucose finger stick" vs serum glucose) need a
+  clinician to confirm they are the same measurement before merging. Decision
+  pending: curated map (I propose the safe set, clinicians vet the rest) vs stay
+  conservative + accept residual synonym double-counting.
 
 - **Q2 (status / care-directive codes).** DNR (`V4986`), supplemental-oxygen
   dependence (`V462`), HIV-status (`V08`) are currently `label` but are not

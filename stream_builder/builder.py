@@ -8,6 +8,7 @@ from datetime import datetime, timedelta
 
 import pandas as pd
 
+from .dedup import dedup_chart_lab_echoes
 from .events import Event, Role, TimeResolution, order_stream
 from .extractors import registered
 from .loaders import DemoLoader
@@ -36,8 +37,18 @@ def build_stream(loader: DemoLoader, subject_id: int) -> list[Event]:
     events: list[Event] = []
     for _name, extractor in registered().items():
         events.extend(extractor(loader, subject_id))
+    events = dedup_chart_lab_echoes(events, _labs_itemids(loader))  # F-2
     events = _reanchor_admission_labels(events)
     return order_stream(events)
+
+
+def _labs_itemids(loader: DemoLoader) -> set[int]:
+    """itemids whose d_items category is 'Labs' (chartevents lab echoes)."""
+    di = loader.d_items
+    try:
+        return {int(i) for i in di.index[di["category"] == "Labs"]}
+    except Exception:  # noqa: BLE001 - structure unexpected -> dedup becomes a no-op
+        return set()
 
 
 def _reanchor_admission_labels(events: list[Event]) -> list[Event]:
