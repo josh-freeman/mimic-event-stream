@@ -106,6 +106,18 @@ def test_condition_label_sorts_after_same_time_measurement():
     assert roles == [Role.CONDITION, Role.LABEL]
 
 
+def test_integer_measurement_renders_without_trailing_dot_zero():
+    """A whole-number value should render as '120', not '120.0' (pandas float
+    coercion). value_num stays numeric regardless."""
+    rows = _rows([
+        {"patient_id": 7, "start": "2020-01-01 08:30", "code": "LOINC/1",
+         "value": 120.0, "unit": "mg/dL", "visit_id": 1, "omop_table": "measurement"},
+    ])
+    e = build_ehrshot_stream(rows, patient_id=7)[0]
+    assert "120.0" not in e.value and "120" in e.value
+    assert e.value_num == 120.0
+
+
 def test_other_patients_rows_are_ignored():
     rows = _rows([
         {"patient_id": 7, "start": "2020-01-01 08:30", "code": "LOINC/1", "value": "5",

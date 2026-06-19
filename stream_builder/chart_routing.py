@@ -152,18 +152,27 @@ _GOAL_LABELS = {
     "Pain Goal",
 }
 
-# Alarm limits -> action. Anchored on 'alarm' / 'desat limit' only — NOT bare
-# 'high'/'low', which appear in fall-risk and other measurement labels (ROLE-2).
-_ALARM_RE = re.compile(r"\balarm\b|desat limit", re.IGNORECASE)
+# Alarm / limit -> action. Anchored on 'alarm' / 'desat limit' / the whole word
+# 'limit' — but NOT bare 'high'/'low', which appear in fall-risk and other
+# measurement labels (ROLE-2). '\blimit\b' is safe: it does not match the
+# fall-risk labels ('High risk (>51) Interventions') that motivated ROLE-2.
+_ALARM_RE = re.compile(r"\balarm\b|desat limit|\blimit\b", re.IGNORECASE)
 
 # Explicit setting marker: a parenthetical '(Set)' or a trailing ' set'.
 _SET_RE = re.compile(r"\(set\)|\bset$", re.IGNORECASE)
 
 # Ventilator settings recurring across labels regardless of the closed allowlist
-# (ROLE-1): PEEP, pressure-support (PSV), inspiratory pressure (Pinsp), FiO2.
+# (ROLE-1), incl. non-invasive ventilation (BiPap EPAP/IPAP, CPAP): PEEP,
+# pressure-support (PSV), inspiratory pressure (Pinsp), FiO2, EPAP/IPAP/CPAP.
 _VENT_SETTING_RE = re.compile(
-    r"\b(peep|psv|pinsp|pressure support|fio2|inspired o2)\b", re.IGNORECASE
+    r"\b(peep|psv|pinsp|pressure support|fio2|inspired o2|epap|ipap|bipap|cpap)\b",
+    re.IGNORECASE,
 )
+
+# Respiratory drug interventions (nebulizers, metered-dose inhalers) -> action,
+# so routing does not silently depend on these sitting in the 'Medications'
+# category (some are charted under 'Respiratory').
+_RESP_INTERVENTION_RE = re.compile(r"\bneb\b|nebuliz|\bmdi\b|inhaler", re.IGNORECASE)
 
 
 def route_chart_item(category: object, label: object, param_type: object) -> Role | None:
@@ -182,8 +191,13 @@ def route_chart_item(category: object, label: object, param_type: object) -> Rol
     if lab in _RESP_SETTING_LABELS or lab in _PAIN_ACTION_LABELS:
         return Role.ACTION
 
-    # 2) ventilator settings + alarm limits + explicit "(Set)" anywhere -> action
-    if _VENT_SETTING_RE.search(lab) or _ALARM_RE.search(lab) or _SET_RE.search(lab):
+    # 2) ventilator settings + resp interventions + alarm/limits + "(Set)" -> action
+    if (
+        _VENT_SETTING_RE.search(lab)
+        or _RESP_INTERVENTION_RE.search(lab)
+        or _ALARM_RE.search(lab)
+        or _SET_RE.search(lab)
+    ):
         return Role.ACTION
 
     # 3) category default

@@ -70,6 +70,18 @@ def _value_num(value: object) -> float | None:
         return None
 
 
+def _render_value(raw_val: object) -> str:
+    """Render a value for display: whole numbers without a trailing '.0' (pandas
+    coerces numeric columns to float64), other numerics via %g, and genuine
+    non-numeric strings as-is. Consistent with value_num."""
+    num = _value_num(raw_val)
+    if num is not None:
+        return str(int(num)) if num == int(num) else ("%g" % num)
+    if raw_val is None or (isinstance(raw_val, float) and pd.isna(raw_val)):
+        return ""
+    return str(raw_val).strip()
+
+
 def _resolve_time(ts: pd.Timestamp) -> tuple[datetime, bool, bool]:
     """Return (event_time, is_date_only, imputed).
 
@@ -98,7 +110,7 @@ def ehrshot_events(rows: pd.DataFrame, patient_id: int) -> list[Event]:
         resolution = TimeResolution.DAY if is_day else TimeResolution.MINUTE
         code = "" if r.get("code") is None else str(r.get("code"))
         raw_val = r.get("value")
-        val_s = "" if (raw_val is None or (isinstance(raw_val, float) and pd.isna(raw_val))) else str(raw_val)
+        val_s = _render_value(raw_val)
         unit = r.get("unit")
         unit_s = f" {unit}" if (unit is not None and not (isinstance(unit, float) and pd.isna(unit)) and str(unit)) else ""
         out.append(
