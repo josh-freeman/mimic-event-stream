@@ -2,7 +2,7 @@
 
 A from-scratch orientation to the role-tagged clinical event-stream work: what it
 is, what problem it solves, every term defined, every choice we made and why, what
-is still undecided, and how we know it works. Now covers **two data sources** —
+is still undecided, and how we know it works. Covers **two data sources** —
 MIMIC-IV and EHRSHOT — under one representation. Written for Josh as a study /
 reference sheet; complements the team-facing `APPROACH.md`, the rule spec
 `stream_builder/decision_rules.md`, and the empirical log `stream_builder/FINDINGS.md`.
@@ -15,8 +15,8 @@ reference sheet; complements the team-facing `APPROACH.md`, the rule spec
 
 ## 1. The one-sentence version
 
-We take a hospital's records for a patient — stored as many disconnected tables
-(MIMIC) or as one flat OMOP timeline (EHRSHOT) — and turn them into **one
+We take a hospital's records for a patient — scattered across many tables (MIMIC)
+or shipped as one flat OMOP timeline (EHRSHOT) — and turn them into **one
 time-ordered list of events**, each tagged with a **role** (condition / action /
 label) and an **honest timestamp precision**, ordered so that a clinician's
 after-the-fact inference can never leak backward into the data a model would use to
@@ -34,17 +34,17 @@ p( condition_{t+Δ}  |  history_{≤t} ,  action_{t..t+Δ} )
 
 in words: *given everything up to time t and the interventions applied next,
 predict the patient's future biological state.* Same autoregressive idea as a
-language model, but over a patient timeline. For that training signal to be valid
-the timeline must respect causality, and two things fight us:
+language model, but over a patient timeline. For that signal to be valid the
+timeline must respect causality, and two things fight us:
 
 1. **Records aren't a timeline.** In MIMIC, labs / meds / vitals / diagnoses each
    live in their own table with their own time columns and granularity. There is
    no single "what happened to this patient" stream — we build it. (EHRSHOT is
    already a flat event stream, which is why it slots in so cleanly — see §7.)
 
-2. **Some records are inferences, not physical events.** A discharge diagnosis is
-   a conclusion written *after* seeing the whole stay. If it lands in the timeline
-   at face value, the model can "see the answer" while predicting the very
+2. **Some records are inferences, not physical events.** A discharge diagnosis is a
+   conclusion written *after* seeing the whole stay. If it lands in the timeline at
+   face value, the model can "see the answer" while predicting the very
    measurements that justify it. That is **leakage** — it inflates apparent
    performance and teaches nothing causal.
 
@@ -63,17 +63,19 @@ that they don't leak and don't double-count.
 - A **leakage guard**: within an admission, a label is structurally guaranteed to
   follow every condition/action — **0 same-admission violations** over the first
   20 demo subjects.
-- A **test suite** (~50 tests): **oracle unit tests** (hand-built inputs, literal
-  expected outputs — they can't be fooled by the production code's own bugs) plus
-  **data-backed invariants** over the first 20 demo subjects, with a strict mode
-  (`WMB_REQUIRE_DEMO=1`) that hard-fails instead of skipping when data is absent.
+- A **test suite** (currently **62 passed / 1 skipped**): **oracle unit tests**
+  (hand-built inputs, literal expected outputs — they can't be fooled by the
+  production code's own bugs) plus **data-backed invariants** over the first 20
+  demo subjects, with a strict mode (`WMB_REQUIRE_DEMO=1`) that hard-fails instead
+  of skipping when data is absent. (The 1 skip is an opt-in real-EHRSHOT smoke.)
 - Two living docs: the **rule spec** (`decision_rules.md`) and the **findings log**
   (`FINDINGS.md`, every failure → demo example → fix or open question).
 
-The point isn't "we wrote a converter." It's that the rules were **forged by an
-empirical loop** — try → inspect → find the break → write a failing test →
-redesign — and then **hardened by a self-audit** (41 confirmed findings) whose
-real bugs were fixed test-first. Each rule is backed by a concrete failure it
+The point isn't "we wrote a converter." The rules were **forged by an empirical
+loop** — try → inspect → find the break → write a failing test → redesign — and
+then **hardened by a self-audit** (41 confirmed findings) whose real bugs were
+fixed test-first, and a **verification pass** that caught two regressions the
+hardening itself introduced. Each rule is backed by a concrete failure it
 prevents, not by intuition.
 
 ---
@@ -100,12 +102,12 @@ storage datetime), `time_resolution`, `time_imputed`, `role`, `source_table`,
   DRG). The leakage hazard.
 
 **Leakage** — information unavailable at prediction time leaking into training
-history. Our specific hazard: a discharge **label** at/before a **condition** it
-was inferred from.
+history. Our specific hazard: a discharge **label** at/before a **condition** it was
+inferred from.
 
 **Leakage guard** — the guarantee that prevents it: role-ordering (label last on
 ties) + admission grouping + re-anchoring labels to the end of their admission +
-re-linking in-window orphans. **Admission-scoped** (see LEAK-3 below).
+re-linking in-window orphans. **Admission-scoped** (see LEAK-3 in §8).
 
 **MIMIC-IV** — de-identified ICU/hospital DB. The **demo** (100 patients) is
 open-access and what we develop/test on; full MIMIC is **credentialed**.
@@ -114,17 +116,16 @@ open-access and what we develop/test on; full MIMIC is **credentialed**.
 one flat **OMOP** event table per patient. Access-controlled.
 
 **OMOP** — a standard clinical data model + vocabularies. EHRSHOT codes are
-`VOCAB/concept_id` strings (`LOINC/...` labs, `SNOMED/...`/`ICD10CM/...`
-diagnoses, `RxNorm/...` drugs). The `omop_table` field (the *domain*:
-`measurement`, `drug_exposure`, `condition_occurrence`, ...) is a ready-made role
-axis.
+`VOCAB/concept_id` strings (`LOINC/...` labs, `SNOMED/...`/`ICD10CM/...` diagnoses,
+`RxNorm/...` drugs). The `omop_table` field (the *domain*: `measurement`,
+`drug_exposure`, `condition_occurrence`, ...) is a ready-made role axis.
 
-**hadm_id / `visit_id`** — the hospital **admission** id; in MIMIC we use it as
-the **causal grouping unit** (`visit_id = hadm_id`). In EHRSHOT, `visit_id` is the
-OMOP visit (often *outpatient*).
+**hadm_id / `visit_id`** — the hospital **admission** id; in MIMIC we use it as the
+**causal grouping unit** (`visit_id = hadm_id`). In EHRSHOT, `visit_id` is the OMOP
+visit (often *outpatient*).
 
-**stay_id** — the ICU-stay id (MIMIC); kept separate so it's never confused with
-the admission (bug F-6).
+**stay_id** — the ICU-stay id (MIMIC); kept separate so it's never confused with the
+admission (bug F-6).
 
 **time_resolution** — the *honest* precision: `minute < hour < day < admission <
 none`. **time_imputed** — did we invent part of the timestamp (e.g. anchor a
@@ -165,8 +166,8 @@ table name.
    `(event_time, resolution_rank, role_rank, source_table_rank, seq)`, with
    `role_rank: condition < action < label`.
 5. **Labels at end of admission, never clamped.** MIMIC diagnoses anchored at
-   `max(dischtime−1min, last_real_event+1min)`; re-anchor applies to **every**
-   label of the admission, not only ADMISSION-resolution ones (LEAK-2).
+   `max(dischtime−1min, last_real_event+1min)`; re-anchor applies to **every** label
+   of the admission, not only ADMISSION-resolution ones (LEAK-2).
 
 ### The empirical fixes (each = a decision backed by a real failure)
 
@@ -179,38 +180,38 @@ table name.
 | **F-2** | Each chart row is its own datum | ICU "Labs" re-charts labevents: ~3,132 same-minute/value collisions | labevents authoritative; drop the chart echo → 0 survive |
 | **F-7** | Leave a lab unlinked if no `hadm_id` | 272 demo labs inside an admission window but `visit_id=None`, escaping the guard | Re-link in-window orphans → 0 in-window orphans |
 
-### The audit-driven hardening (self-audit, fixed test-first this round)
+### The hardening (self-audit + verification, all fixed test-first)
 
 | # | Bug | Fix |
 |---|---|---|
 | **DEDUP-1** (was critical) | dedup key parsed a digit in the analyte *name* (`'pO2: 95'`→`2.0`) — value-blind; distinct readings collided, real data could drop | key on `Event.value_num` (parsed from `valuenum`), not the rendered string |
 | **DEDUP-2** | `analyte_token` stripped specimen words by substring (`'Calcium'`→`'ium'`) and merged drug Peak/Trough levels | word-boundary specimen strip; **preserve** peak/trough/random |
-| **ROLE-1** (was critical) | `Respiratory` category unmapped → vent settings (PEEP, PSV) fell through to condition (re-introducing F-1) | add `Respiratory` (default condition) + a ventilator-setting regex → action |
+| **ROLE-1** (was critical) | `Respiratory` category unmapped → vent settings fell through to condition (re-introducing F-1) | add `Respiratory` (default condition) + a vent-setting regex (`peep\|psv\|pinsp\|pressure support\|fio2\|inspired o2\|epap\|ipap\|bipap\|cpap`), an alarm/`\blimit\b` regex, and a nebulizer/MDI regex → action |
 | **ROLE-2** | alarm regex matched bare `high`/`low`/`set` → fall-risk labels routed to action | split into alarm-anchored + explicit-`(Set)` regexes; drop bare high/low |
 | **LEAK-2** | re-anchor only moved ADMISSION-resolution labels → a future timed label would bypass the guard | re-anchor on `role is LABEL` alone |
-| **F7-1** | orphan re-link assumed admissions never overlap, took first match (silent misattribution); the demo has 1 overlapping subject | overlap → ambiguous, left unlinked + `hadm_ambiguous`, not guessed |
+| **F7-1** | orphan re-link assumed admissions never overlap (the demo has 1 overlapping subject!) → silent misattribution | overlap → ambiguous, left unlinked + `hadm_ambiguous`, not guessed |
 | **DOCS-SCOPE** | docs claimed "0 violations across 100 patients" but the suite runs 20 | corrected to "first 20 demo subjects" everywhere |
 | **TEST-TAUTOLOGY** | the echo/orphan tests re-implemented production logic, so they couldn't catch a wrong key | added oracle unit tests with literal expected outputs; vacuous-pass guards |
 
-Pipeline order inside `build_stream` (MIMIC): **extract → re-link orphans (F-7) →
-dedup echoes (F-2) → re-anchor labels (F-5/LEAK-2) → sort.**
+Pipeline order inside `build_stream` (MIMIC): **extract → re-link orphans
+(F-7/F7-1) → dedup echoes (F-2/DEDUP-1/2) → re-anchor labels (F-5/LEAK-2) → sort.**
 
 ---
 
 ## 6. How we know it works (validation)
 - **The empirical loop is the method**: every MIMIC rule exists because we ran the
   builder on real demo patients and found the break.
-- **Oracle unit tests** (`tests/test_dedup.py`, `test_chart_routing.py`,
-  `test_builder_passes.py`, `test_ehrshot.py`) assert literal expected outputs on
-  hand-built inputs — they can catch a wrong key/boundary that a test mirroring the
-  production logic cannot.
+- **Oracle unit tests** (`tests/test_dedup.py`, `test_dedup_unit.py`,
+  `test_chart_routing.py`, `test_builder_passes.py`, `test_ehrshot.py`) assert
+  literal expected outputs on hand-built inputs — they can catch a wrong
+  key/boundary that a test mirroring the production logic cannot.
 - **Data-backed invariants** (`tests/test_stream_invariants.py`) over the first 20
   demo subjects: the leakage guard reports **0 same-admission violations**; honesty
   checks (rejected F-4 invariant, noon-anchoring, deterministic order, label
   survival) are themselves tested; `WMB_REQUIRE_DEMO=1` makes a missing dataset a
   hard failure, not a silent skip.
-- Suite status: **49 passed / 1 skipped** (the skip = real-EHRSHOT smoke, runs only
-  when `WMB_EHRSHOT_CSV` is set).
+- Suite status: **62 passed / 1 skipped** (skip = real-EHRSHOT smoke, runs only when
+  `WMB_EHRSHOT_CSV` is set).
 
 ---
 
@@ -218,8 +219,8 @@ dedup echoes (F-2) → re-anchor labels (F-5/LEAK-2) → sort.**
 
 EHRSHOT validated the design: it is *already* a flat event stream
 (`patient_id, start, code='VOCAB/concept_id', value, unit, visit_id, omop_table`),
-so it reuses the **same** `Event` model, roles, and sort key. Integration
-(`stream_builder/ehrshot.py`):
+so it reuses the **same** `Event` model, roles, and sort key. Integration lives in
+`stream_builder/ehrshot.py`:
 
 | Our concept | EHRSHOT mechanism |
 |---|---|
@@ -234,9 +235,9 @@ OMOP `SNOMED/LOINC/RxNorm`. A *single model over both* needs a MIMIC→OMOP cros
 (real ETL; OHDSI's exists) — **intentionally out of scope** here.
 
 **The convergence to flag to Hao:** EHRSHOT is inherently **longitudinal /
-cross-visit**, which is exactly where our admission-scoped guard is weakest (see
-LEAK-3). Adding EHRSHOT forces the modeling decision *"is the world model
-admission-scoped or longitudinal?"* — the same question the self-audit raised.
+cross-visit**, exactly where our admission-scoped guard is weakest (see LEAK-3).
+Adding EHRSHOT forces the modeling decision *"is the world model admission-scoped or
+longitudinal?"* — the same question the self-audit raised.
 
 ---
 
@@ -261,20 +262,20 @@ admission-scoped or longitudinal?"* — the same question the self-audit raised.
 - **EHRSHOT `observation` routing.** Currently `observation`→condition; some
   observations are really context/inferences — needs a code-level router (the
   EHRSHOT analogue of the chartevents F-1 problem).
-- **Vocabulary harmonization.** Build a MIMIC↔OMOP crosswalk for one model over
-  both datasets, or keep per-dataset vocabularies?
+- **Vocabulary harmonization.** Build a MIMIC↔OMOP crosswalk for one model over both
+  datasets, or keep per-dataset vocabularies?
 
 ---
 
 ## 9. Scope & limitations (deliberately not done yet)
-- **Free-text notes** (rule-outs / impressions) not ingested in either dataset —
-  the hardest leakage source; needs segment-level routing.
+- **Free-text notes** (rule-outs / impressions) not ingested in either dataset — the
+  hardest leakage source; needs segment-level routing.
 - **OMR** (MIMIC outpatient measurements) reserved but not extracted.
 - **No shared code space** across MIMIC and EHRSHOT yet (vocabularies kept native).
 - Validation is demo-scale (MIMIC: 100 patients; EHRSHOT integration tested on
   synthetic rows + an opt-in real-data smoke).
-- A handful of audit mediums/lows remain as a tracked backlog (sub-minute ordering
-  tie-break, `sort_key` injectivity, `observation`/score routing refinements).
+- A few audit lows remain as a tracked backlog (sub-minute ordering tie-break,
+  `sort_key` injectivity, `observation`/score routing refinements).
 
 ---
 
@@ -294,7 +295,7 @@ stream_builder/
   decision_rules.md / FINDINGS.md   the spec + the empirical log
 tests/
   test_stream_invariants.py   data-backed invariants (first 20 demo subjects)
-  test_dedup.py / test_chart_routing.py / test_builder_passes.py / test_ehrshot.py   oracle units
+  test_dedup.py / test_dedup_unit.py / test_chart_routing.py / test_builder_passes.py / test_ehrshot.py   oracle units
 ```
 
 ```bash
@@ -312,15 +313,16 @@ WMB_REQUIRE_DEMO=1 pytest tests/ -q                  # full suite (strict)
 > time precision (MIMIC) or shipped as a flat OMOP timeline (EHRSHOT), and both
 > contain entries — discharge diagnoses — that are after-the-fact clinician
 > inferences. To train a biomedical world model `p(condition | history, action)` we
-> flatten each patient into one causally-ordered event stream and tag every event
-> as a **condition** (biology to predict), an **action** (intervention to condition
+> flatten each patient into one causally-ordered event stream and tag every event as
+> a **condition** (biology to predict), an **action** (intervention to condition
 > on), or a **label** (clinician inference). The core guarantee is a **leakage
 > guard** — within an admission a label can never precede a condition it explains —
 > enforced by role-ordering, admission grouping, and re-anchoring labels to the end
-> of their admission. We designed the rules empirically (try → inspect → fail → fix)
-> and then hardened them with a 41-finding self-audit, fixing the real bugs
-> test-first (a value-blind dedup key, a vent-setting mis-route, an overlapping-
-> admission misattribution). The same representation already absorbs EHRSHOT — its
-> `omop_table` domain is a ready-made role axis and `condition_occurrence` maps to
-> our **label** — which both validates the design and forces the one open modeling
-> question: is the world model admission-scoped or longitudinal?
+> of their admission. We designed the rules empirically (try → inspect → fail → fix),
+> hardened them with a 41-finding self-audit fixed test-first (a value-blind dedup
+> key, a vent-setting mis-route, an overlapping-admission misattribution), and ran a
+> verification pass that caught two regressions the hardening itself introduced. The
+> same representation already absorbs EHRSHOT — its `omop_table` domain is a
+> ready-made role axis and `condition_occurrence` maps to our **label** — which both
+> validates the design and forces the one open modeling question: is the world model
+> admission-scoped or longitudinal?
