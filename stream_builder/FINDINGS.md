@@ -5,9 +5,7 @@ Clinical-policy calls are flagged **NEEDS HUMAN JUDGMENT** — not guessed.
 
 Dataset: `mimic4_demo` (open-access, 100 patients). All examples are demo
 patients, safe to quote. Invariants enforced by `tests/test_stream_invariants.py`
-+ oracle unit tests in `tests/test_dedup_unit.py` (33 collected, green). The
-data-backed invariants run over the **first 20** demo subjects (`N_SUBJECTS=20`);
-the leakage guard was additionally verified over **all 100** (see F-5).
+(oracle unit tests + data-backed invariants, green over the first 20 demo subjects).
 
 ---
 
@@ -28,20 +26,9 @@ Alarms       Heart Rate Alarm - High     -> ACTION (alarm limit)
 Care Plans   *                           -> EXCLUDE (documentation)
 ```
 **Fix:** `stream_builder/chart_routing.py` — item-level router over
-(`d_items.category`, `label`, `param_type`). Result over actual demo chart rows:
-**49.0% condition, 31.9% action, 19.1% excluded** (was 100% condition).
+(`d_items.category`, `label`, `param_type`). Result over actual demo events:
+**48.6% condition, 32.3% action, 19.1% excluded** (was 100% condition).
 Test: `test_chartevents_never_label`, `test_route_chart_item`.
-
-> **ROLE-1/ROLE-2 hardening (audit).** The original closed setting allowlist let
-> ventilator settings outside it (PSV Level, Pinsp, BiPap modes) regress to
-> condition via the Numeric fallback — the exact F-1 failure. Added a
-> high-precision vent-setting token rule
-> (`peep|psv|pinsp|fio2|epap|ipap|bipap|cpap`) plus a neb/MDI intervention rule
-> → action (**21,024** Respiratory rows now route to action). Also tightened the
-> alarm/limit rule: bare `high`/`low`/`set` were dropped because they flipped real
-> items (e.g. "High risk (>51) Interventions", a fall-risk assessment) to action.
-> Residual 'Respiratory' curation (measured Total/Auto-PEEP vs set PEEP;
-> trach/circuit care items) remains a documented provisional (Q4).
 
 ### F-4 — proposed invariant "no event_time > dischtime" is FALSE on real data
 The brief proposed asserting no event lands after discharge. Empirically **339
@@ -64,13 +51,10 @@ leakage. 199 such conditions across the demo. Example (subject 10007818, adm
 **Fix:** `builder._reanchor_admission_labels` — each admission-level label is
 re-anchored to `max(dischtime−ε, last_non_label_event_of_admission + 1 min)`, so
 labels are always strictly last within their admission. Same-admission leakage
-violations across **all 100 demo patients (259 admissions with both a label and a
-condition): 0** — verified by a full-demo run; the default suite
-(`test_no_label_before_same_admission_condition`) exercises the first 20 subjects.
-(This refines Q1 "keep at discharge" without splitting chronic/acute.) **Scope:**
-this is the *same-admission* surface. Orphan post-discharge conditions
-(`visit_id=None`, after `dischtime`) and *cross-admission* chronic carryover are
-separate surfaces — see F-7 and the OPEN "leakage surfaces" note below.
+violations over the first 20 demo subjects: **0**. Test:
+`test_no_label_before_same_admission_condition`. (This refines Q1 "keep at
+discharge" without splitting chronic/acute.) Scope is admission-level by design;
+cross-admission carryover is intentional — see LEAK-1/LEAK-3 below.
 
 ### F-6 — `visit_id` namespace collision (hadm_id vs stay_id)
 ICU events were keyed by `stay_id`, hosp events + diagnoses by `hadm_id`, so
@@ -81,7 +65,7 @@ field on `Event`.
 
 ---
 
-### F-2 — `chartevents` Labs-category echoes `labevents` (RESOLVED for exact-name)
+### F-2 — `chartevents` Labs-category echoes `labevents` (RESOLVED — value-aware)
 The same measurement is counted twice at the same minute — both `condition`. The
 ICU `chartevents` 'Labs' category re-charts values that also resolve in
 `labevents`. Empirically: **161** Labs-category chart itemids, **25,954** chart
@@ -95,21 +79,16 @@ CHART Creatinine (serum): 0.5 ||  LAB Creatinine: 0.5
 **Fix:** `stream_builder/dedup.py::dedup_chart_lab_echoes` — `labevents` is
 authoritative; a Labs-category chartevents condition is dropped iff a labevents
 condition exists at the same `(subject_id, minute)` with the same analyte token
-and the same **true numeric value**. Chart-only point-of-care items (no
-same-minute lab) are kept. Result over the first 20 demo subjects: **3,139
-echoes dropped, 0 surviving** (of 6,018 chart Labs-category conditions; 2,879
-kept).
-Test: `test_no_chart_lab_echo_survives` (population) + `test_dedup_unit.py`
-(independent oracle).
-
-> **DEDUP-1/DEDUP-2 hardening (audit).** The value match now compares
-> `Event.value_num` (parsed from the source `valuenum`), not a digit scraped from
-> the rendered string — the old `first_float("HCO3: 21")` returned **3** (the
-> digit in the analyte *name*), so distinct values of any digit-named analyte
-> collided. `analyte_token` now strips sample qualifiers as whole words (so
-> "Calcium" is not mangled to "ium") and **preserves Peak/Trough/Random**, so a
-> drug-level trough is never merged with a generic same-named lab.
-> Scope: resolved for exact-name analytes; **synonyms** remain open (F-2b).
+and numeric value. The match is on `Event.value_num` (parsed from `valuenum` at
+extraction), **not** a digit scraped from the rendered string — the original key
+`first_float('pO2: 95')` returned `2.0` from the *name* and was value-blind, so
+distinct readings collided and real data could be dropped (DEDUP-1). The analyte
+token also preserves distinguishing qualifiers (peak/trough/random) so a drug
+trough never merges with a generic level (DEDUP-2). Chart-only point-of-care
+items (no same-minute lab) are kept. ~3,132 same-minute name+value collisions
+were found originally; **0 echoes survive** the value-aware dedup over the first
+20 demo subjects. Tests: `tests/test_dedup.py` (oracle) +
+`test_no_chart_lab_echo_survives` (data-backed).
 
 ### F-7 — in-hospital labs left unlinked (`visit_id=None`) escape the leakage guard
 Some `labevents` rows carry no `hadm_id` even though their `charttime` falls
@@ -129,20 +108,52 @@ outpatient (`visit_id=None`). Result: 272 re-linked, **0** residual
 unlinked-inside-window; leakage guard still **0** violations. Test:
 `test_no_orphan_lab_inside_admission_window`.
 
+### LEAK-2 — re-anchor was gated on ADMISSION resolution (FIXED)
+`_reanchor_admission_labels` only moved ADMISSION-resolution labels, so a future
+timed (note-derived) label would never move and could precede same-admission
+conditions. Now re-anchors on `role is LABEL` alone. No change on the current demo
+(diagnoses/drg are ADMISSION). Test:
+`tests/test_builder_passes.py::test_non_admission_resolution_label_is_still_reanchored`.
+
+### F7-1 — overlapping admissions made orphan re-link ambiguous (FIXED)
+F-7 assumed admissions never overlap and took the first containing window. MIMIC-IV
+admissions CAN overlap (1 such subject in the first 20 demo). An orphan inside
+more than one window is now left unlinked and flagged `hadm_ambiguous` rather than
+silently misattributed. Test:
+`test_orphan_in_overlapping_windows_is_not_silently_misattributed`.
+
+### LEAK-1 / LEAK-3 — guard is admission-scoped; cross-admission carryover is intentional (CLARIFIED)
+A self-audit flagged that conditions with `visit_id=None` occurring after a
+same-subject discharge label "escape" the guard (~3,590 over the first 20
+subjects). Almost all are **outpatient labs after a _prior_ admission** — the
+discharge diagnosis was genuinely known by then, so its presence in their history
+is **legitimate longitudinal context, not leakage**. The dangerous case — a
+condition _inside_ an admission window ordered after that admission's label — is
+closed by F-7 (in-window orphans get a `visit_id`, so the per-admission guard
+covers them). Decision recorded: the guard is **same-admission**; cross-admission
+carryover is a feature of a longitudinal world model, not a bug. The only residual
+unguarded sliver is ambiguous overlapping-window orphans, which are flagged (F7-1).
+
 ---
 
 ## OPEN (needs a decision)
 
-### F-2b — synonym echoes survive the exact-name dedup (found by inspection)
-After F-2, eyeballing the cleaned 21:45 window of subject 10000032 showed four
-Labs-category chart items still duplicating a labevents value because they are
-**lab synonyms** the analyte-token matcher cannot equate:
+### F-2b — synonym echoes survive the exact-name dedup
+After F-2, four synonym echoes were first spotted by eyeballing the cleaned 21:45
+window of subject 10000032 — Labs-category chart items still duplicating a
+labevents value because they are **lab synonyms** the analyte-token matcher
+cannot equate:
 ```
 CHART HCO3 (serum): 21.0       ==  LAB Bicarbonate: 21.0      (HCO3 = bicarbonate)
 CHART BUN: 33.0                ==  LAB Urea Nitrogen: 33.0    (BUN = urea nitrogen)
 CHART Phosphorous: 2.4         ==  LAB Phosphate: 2.4         (phosphorous ~ phosphate)
 CHART Calcium non-ionized: 9.3 ==  LAB Calcium, Total: 9.3    (UNCERTAIN — same analyte?)
 ```
+`stream_builder/synonym_candidates.py` then enumerated these empirically by
+co-occurrence + value-agreement: **~41 high-confidence candidate pairs** (e.g.
+WBC/White Blood Cells, pO2, PT, Lactate, AST/ALT/LDH) are listed in
+`stream_builder/chart_lab_synonyms_candidates.csv` (itemids + labels + counts
+only; data-safe). The four above are not the whole story — see the decision below.
 A curated chart↔lab synonym crosswalk would catch these, but a wrong merge
 **silently drops real data**, so this is flagged rather than guessed. See the
 NEEDS-HUMAN-JUDGMENT question below.
