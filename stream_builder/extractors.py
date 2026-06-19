@@ -66,6 +66,20 @@ def _num_or_text(row: pd.Series) -> str:
     return "" if pd.isna(v) else str(v)
 
 
+def _valuenum(row: pd.Series) -> float | None:
+    """Parsed numeric value from the source `valuenum` column (None if absent).
+
+    Carried on the Event so dedup compares the TRUE value instead of scraping a
+    digit out of the rendered string (DEDUP-1)."""
+    vn = row.get("valuenum")
+    if pd.isna(vn):
+        return None
+    try:
+        return float(vn)
+    except (TypeError, ValueError):
+        return None
+
+
 # --------------------------------------------------------------------------- #
 # condition extractors
 # --------------------------------------------------------------------------- #
@@ -92,6 +106,7 @@ def labevents(loader: DemoLoader, subject_id: int) -> list[Event]:
                 label_text=name,
                 value=f"{name}: {_num_or_text(r)}{flag}",
                 seq=_ival(r.get("labevent_id")),
+                value_num=_valuenum(r),
             )
         )
     return out
@@ -131,6 +146,7 @@ def chartevents(loader: DemoLoader, subject_id: int) -> list[Event]:
                 label_text=name,
                 value=f"{name}: {_num_or_text(r)}",
                 seq=int(r.name),
+                value_num=_valuenum(r),
             )
         )
     return out

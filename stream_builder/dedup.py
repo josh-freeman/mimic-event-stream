@@ -16,23 +16,36 @@ import re
 
 from .events import Event, Role
 
-_QUALIFIERS = (
-    "whole blood", "blood", "serum", "plasma", "arterial", "venous",
+# Sample-site / derivation qualifiers that do NOT change analyte identity.
+# Matched as whole WORDS (not substrings) so "Calcium" is not mangled to "ium".
+_QUALIFIERS = frozenset({
+    "whole", "blood", "serum", "plasma", "arterial", "venous",
     "calc", "calculated", "measured",
-)
+})
+
+# Modifiers that DO denote a distinct measurement and must be preserved, so a
+# Peak/Trough/Random level is never merged with a generic same-named lab.
+_MODIFIERS = ("peak", "trough", "random")
 
 
 def analyte_token(label_text: str) -> str:
-    """Coarse analyte identity: drop parentheticals, units, and sample qualifiers."""
-    s = re.sub(r"\(.*?\)", "", label_text.lower())
+    """Coarse analyte identity: drop parentheticals/units and whole-word sample
+    qualifiers, but keep distinguishing modifiers (Peak/Trough/Random)."""
+    s = label_text.lower()
+    mods = [m for m in _MODIFIERS if m in s]
+    s = re.sub(r"\(.*?\)", " ", s)
     s = re.sub(r"[^a-z ]", " ", s)
-    for q in _QUALIFIERS:
-        s = s.replace(q, " ")
-    return " ".join(s.split())
+    words = [w for w in s.split() if w not in _QUALIFIERS]
+    return " ".join(words + mods)
 
 
 def first_float(value: str) -> float | None:
-    """First numeric token in a rendered value string, or None if non-numeric."""
+    """First numeric token in a rendered value string, or None if non-numeric.
+
+    DEPRECATED for dedup: parsing the rendered string mis-reads digits in the
+    analyte name (e.g. "HCO3: 21" -> 3). Dedup now compares ``Event.value_num``.
+    Retained only for callers that intentionally scrape a display string.
+    """
     m = re.search(r"-?\d+\.?\d*", value)
     return float(m.group()) if m else None
 
@@ -48,11 +61,15 @@ def dedup_chart_lab_echoes(events: list[Event], labs_itemids: set[int]) -> list[
     """Drop Labs-category chartevents conditions that echo a same-minute lab."""
     if not labs_itemids:
         return events
-    lab_keys: dict[tuple[int, object], set[tuple[str, float | None]]] = {}
+    lab_keys: dict[tuple[int, object], set[tuple[str, float]]] = {}
     for e in events:
-        if e.role is Role.CONDITION and e.source_table == "labevents":
+        if (
+            e.role is Role.CONDITION
+            and e.source_table == "labevents"
+            and e.value_num is not None
+        ):
             key = (e.subject_id, e.event_time)
-            lab_keys.setdefault(key, set()).add((analyte_token(e.label_text), first_float(e.value)))
+            lab_keys.setdefault(key, set()).add((analyte_token(e.label_text), e.value_num))
 
     out: list[Event] = []
     for e in events:
@@ -60,11 +77,10 @@ def dedup_chart_lab_echoes(events: list[Event], labs_itemids: set[int]) -> list[
             e.role is Role.CONDITION
             and e.source_table == "chartevents"
             and _code_int(e.code) in labs_itemids
+            and e.value_num is not None
+            and (analyte_token(e.label_text), e.value_num)
+            in lab_keys.get((e.subject_id, e.event_time), ())
         ):
-            val = first_float(e.value)
-            if val is not None and (analyte_token(e.label_text), val) in lab_keys.get(
-                (e.subject_id, e.event_time), ()
-            ):
-                continue  # echo of an authoritative lab -> drop
+            continue  # echo of an authoritative lab (same analyte + true value) -> drop
         out.append(e)
     return out

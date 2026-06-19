@@ -77,11 +77,15 @@ after `dischtime` (discharge meds, final labs). We do not clamp or drop them.
 `labevents` is the authoritative lab source. A `chartevents` Labs-category
 **condition** is dropped iff a `labevents` condition exists at the same
 `(subject_id, event_time minute)` with the same analyte token and the same
-numeric value (`stream_builder/dedup.py`). Chart-only point-of-care items with no
-same-minute lab are kept. Applied **before** label re-anchoring (§3) so anchors
-reflect the deduped event set. ⚠ Catches exact-name echoes only; **synonym**
-echoes (HCO3/Bicarbonate, BUN/Urea Nitrogen, Phosphorous/Phosphate) still survive
-— pending a curated synonym-map decision (F-2b, see FINDINGS).
+**true numeric value** — `Event.value_num`, parsed from the source `valuenum`,
+NOT scraped from the rendered display string (DEDUP-1) (`stream_builder/dedup.py`).
+The analyte token strips sample qualifiers as whole words and preserves
+Peak/Trough/Random modifiers, so distinct drug-level measurements are never
+merged (DEDUP-2). Chart-only point-of-care items with no same-minute lab are
+kept. Applied **before** label re-anchoring (§3) so anchors reflect the deduped
+event set. ⚠ Catches exact-name echoes only; **synonym** echoes
+(HCO3/Bicarbonate, BUN/Urea Nitrogen, Phosphorous/Phosphate) still survive —
+pending a curated synonym-map decision (F-2b, see FINDINGS).
 
 ## 8. Orphan event re-linking (F-7)
 A `visit_id=None` (unlinked) event whose `event_time` falls inside an admission's

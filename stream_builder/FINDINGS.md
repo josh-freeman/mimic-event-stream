@@ -77,9 +77,21 @@ CHART Creatinine (serum): 0.5 ||  LAB Creatinine: 0.5
 **Fix:** `stream_builder/dedup.py::dedup_chart_lab_echoes` — `labevents` is
 authoritative; a Labs-category chartevents condition is dropped iff a labevents
 condition exists at the same `(subject_id, minute)` with the same analyte token
-and numeric value. Chart-only point-of-care items (no same-minute lab) are kept.
-Result: 3,132 echoes dropped, **0 surviving** (was 3,132).
-Test: `test_no_chart_lab_echo_survives`.
+and the same **true numeric value**. Chart-only point-of-care items (no
+same-minute lab) are kept. Result over the first 20 demo subjects: **3,139
+echoes dropped, 0 surviving** (of 6,018 chart Labs-category conditions; 2,879
+kept).
+Test: `test_no_chart_lab_echo_survives` (population) + `test_dedup_unit.py`
+(independent oracle).
+
+> **DEDUP-1/DEDUP-2 hardening (audit).** The value match now compares
+> `Event.value_num` (parsed from the source `valuenum`), not a digit scraped from
+> the rendered string — the old `first_float("HCO3: 21")` returned **3** (the
+> digit in the analyte *name*), so distinct values of any digit-named analyte
+> collided. `analyte_token` now strips sample qualifiers as whole words (so
+> "Calcium" is not mangled to "ium") and **preserves Peak/Trough/Random**, so a
+> drug-level trough is never merged with a generic same-named lab.
+> Scope: resolved for exact-name analytes; **synonyms** remain open (F-2b).
 
 ### F-7 — in-hospital labs left unlinked (`visit_id=None`) escape the leakage guard
 Some `labevents` rows carry no `hadm_id` even though their `charttime` falls

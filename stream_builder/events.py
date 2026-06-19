@@ -79,6 +79,11 @@ class Event:
     value: str
     seq: int
     extra: dict[str, Any] | None = None
+    # Parsed numeric value, set at extraction from the source `valuenum` column.
+    # Used for value-based dedup (F-2 / DEDUP-1); None when the value is non-numeric.
+    # Kept distinct from `value` (a display string) because parsing the rendered
+    # string mis-reads digits embedded in the analyte NAME (e.g. "HCO3" -> 3).
+    value_num: float | None = None
 
 
 def sort_key(ev: Event) -> tuple[datetime, int, int, int, int]:

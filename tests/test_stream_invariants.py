@@ -9,13 +9,13 @@ skip; the pure-unit tests (router, sort key) always run.
 """
 from __future__ import annotations
 
-import re
 from datetime import datetime, timedelta
 
 import pytest
 
 from stream_builder import build_stream, order_stream, visits_for
 from stream_builder.chart_routing import route_chart_item
+from stream_builder.dedup import analyte_token
 from stream_builder.events import Event, Role, TimeResolution, sort_key
 
 N_SUBJECTS = 20
@@ -106,33 +106,22 @@ def test_chartevents_never_label(streams):
 
 
 # --------------------------------------------------------------------------- #
-# Chart<->lab echo dedup — F-2
+# Chart<->lab echo dedup — F-2 / DEDUP-1 (population regression check)
 # --------------------------------------------------------------------------- #
-def _analyte_token(label_text: str) -> str:
-    """Coarse analyte identity: drop parentheticals, units, sample qualifiers."""
-    s = re.sub(r"\(.*?\)", "", label_text.lower())
-    s = re.sub(r"[^a-z ]", " ", s)
-    for q in ("whole blood", "blood", "serum", "plasma", "arterial", "venous",
-              "calc", "calculated", "measured"):
-        s = s.replace(q, " ")
-    return " ".join(s.split())
-
-
-def _first_float(value: str) -> float | None:
-    m = re.search(r"-?\d+\.?\d*", value)
-    return float(m.group()) if m else None
-
-
 def test_no_chart_lab_echo_survives(streams, loader):
-    """The same measurement must not be double-counted from labevents AND a
-    Labs-category chartevents item at the same minute (F-2).
+    """No Labs-category chartevents condition may echo a same-minute labevents
+    condition: same analyte token AND same TRUE numeric value (F-2).
 
-    labevents is authoritative; the Labs-category chartevents echo must be
-    deduped out. An echo = same subject+minute, same analyte token, same value.
+    Independent correctness is pinned by tests/test_dedup_unit.py (oracle inputs).
+    This is the population check on real demo data. It keys on `Event.value_num`
+    (the parsed source value) rather than a digit scraped from the display string
+    (DEDUP-1), and uses the production `analyte_token`, so a Peak/Trough level is
+    correctly NOT treated as an echo of a generic same-named lab (DEDUP-2).
     """
     labs_ids = {
         int(i) for i in loader.d_items.index[loader.d_items["category"] == "Labs"]
     }
+    n_labs = 0
     offenders: list[tuple[int, datetime, str]] = []
     for sid, stream in streams.items():
         by_min: dict[datetime, list[Event]] = {}
@@ -141,18 +130,22 @@ def test_no_chart_lab_echo_survives(streams, loader):
                 by_min.setdefault(e.event_time, []).append(e)
         for t, evs in by_min.items():
             lab_keys = {
-                (_analyte_token(e.label_text), _first_float(e.value))
+                (analyte_token(e.label_text), e.value_num)
                 for e in evs
-                if e.source_table == "labevents"
+                if e.source_table == "labevents" and e.value_num is not None
             }
+            n_labs += sum(1 for e in evs if e.source_table == "labevents")
             for e in evs:
-                if e.source_table == "chartevents" and int(e.code) in labs_ids:
-                    key = (_analyte_token(e.label_text), _first_float(e.value))
-                    if key[1] is not None and key in lab_keys:
-                        offenders.append((sid, t, e.value))
+                if (
+                    e.source_table == "chartevents"
+                    and int(e.code) in labs_ids
+                    and e.value_num is not None
+                    and (analyte_token(e.label_text), e.value_num) in lab_keys
+                ):
+                    offenders.append((sid, t, e.value))
+    assert n_labs > 0, "vacuous: sample exercised no labevents conditions"
     assert not offenders, (
-        f"{len(offenders)} chart-lab echoes survived dedup; "
-        f"first={offenders[0]}"
+        f"{len(offenders)} chart-lab echoes survived dedup; first={offenders[0]}"
     )
 
 
