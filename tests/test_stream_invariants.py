@@ -9,6 +9,7 @@ skip; the pure-unit tests (router, sort key) always run.
 """
 from __future__ import annotations
 
+import os
 from datetime import datetime, timedelta
 
 import pytest
@@ -29,6 +30,10 @@ def loader():
 
         return DemoLoader(profile=None)
     except Exception as exc:  # noqa: BLE001 - environment/profile not configured
+        # Strict mode: in CI / canonical runs set WMB_REQUIRE_DEMO=1 so a missing
+        # dataset HARD-FAILS instead of silently skipping (audit TEST-VACUOUS).
+        if os.environ.get("WMB_REQUIRE_DEMO") == "1":
+            raise
         pytest.skip(f"demo data/profile unavailable: {exc}")
 
 
@@ -59,20 +64,39 @@ def test_no_label_before_same_admission_condition(streams):
 
     A label at or before a condition would enter history_{<=t} used to predict
     that condition -> leakage. Admission grouped by visit_id (hadm_id), which
-    must be consistent across hosp and icu sources (F-6).
+    must be consistent across hosp and icu sources (F-6). After F-7, in-window
+    orphan conditions carry a visit_id, so this per-admission check also covers
+    them (it is no longer blind to orphans for the in-window case).
+
+    Scope: this guards SAME-ADMISSION leakage. Cross-admission carryover (a prior
+    discharge label appearing in the history of a LATER admission's condition) is
+    intentional and out of scope (see decision_rules.md §5 / LEAK-3).
     """
+    checked = 0
     for sid, stream in streams.items():
         for hadm, evs in _by_admission(stream).items():
             labels = [e for e in evs if e.role is Role.LABEL]
             conds = [e for e in evs if e.role is Role.CONDITION]
             if not (labels and conds):
                 continue
+            checked += 1
             earliest_label = min(e.event_time for e in labels)
             offenders = [c for c in conds if c.event_time >= earliest_label]
             assert not offenders, (
                 f"subject {sid} adm {hadm}: {len(offenders)} condition(s) at/after "
                 f"label time {earliest_label}; first={offenders[0].value!r}"
             )
+    # vacuous-pass guard (audit TEST-VACUOUS): the suite must actually exercise
+    # at least one admission that has both a label and a condition.
+    assert checked > 0, "leakage guard exercised 0 admissions with both roles"
+
+
+def test_label_rows_are_produced(streams):
+    """Positive guard (audit TEST-VACUOUS): the label extractors must actually
+    emit LABEL events. If every diagnosis silently dropped (e.g. missing
+    dischtime), the leakage tests would pass vacuously — this catches that."""
+    n_labels = sum(1 for s in streams.values() for e in s if e.role is Role.LABEL)
+    assert n_labels > 0, "no LABEL events produced across the sample"
 
 
 def test_label_roles_only_from_label_sources(streams):
@@ -151,7 +175,9 @@ def test_no_orphan_lab_inside_admission_window(streams, loader):
     """A lab whose charttime falls inside an admission window must be linked to
     that admission (visit_id set), not left visit_id=None — otherwise it escapes
     the admission-scoped leakage guard. Truly-outpatient labs (outside every
-    window) correctly remain visit_id=None.
+    window) correctly remain visit_id=None. Orphans inside MORE THAN ONE
+    overlapping window are intentionally left unlinked and flagged
+    ``hadm_ambiguous`` (F7-1) — those are not violations.
     """
     for sid, stream in streams.items():
         windows = [
@@ -161,7 +187,7 @@ def test_no_orphan_lab_inside_admission_window(streams, loader):
         ]
         offenders = []
         for e in stream:
-            if e.visit_id is None:
+            if e.visit_id is None and not (e.extra or {}).get("hadm_ambiguous"):
                 for a, d, _h in windows:
                     if a <= e.event_time <= d:
                         offenders.append((e.source_table, e.event_time, e.value))

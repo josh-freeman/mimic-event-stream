@@ -9,7 +9,7 @@ from datetime import datetime, timedelta
 import pandas as pd
 
 from .dedup import dedup_chart_lab_echoes
-from .events import Event, Role, TimeResolution, order_stream
+from .events import Event, Role, order_stream
 from .extractors import registered
 from .loaders import DemoLoader
 
@@ -70,11 +70,9 @@ def _reanchor_admission_labels(events: list[Event]) -> list[Event]:
 
     out: list[Event] = []
     for e in events:
-        if (
-            e.role is Role.LABEL
-            and e.time_resolution is TimeResolution.ADMISSION
-            and e.visit_id in last_real
-        ):
+        if e.role is Role.LABEL and e.visit_id in last_real:
+            # Re-anchor ANY label of the admission (not only ADMISSION-resolution
+            # ones) so a future timed label cannot bypass the guard (LEAK-2).
             anchor = max(e.event_time, last_real[e.visit_id] + _LABEL_GAP)
             out.append(replace(e, event_time=anchor))
         else:
@@ -88,10 +86,12 @@ def _relink_orphan_events(events: list[Event], visits: list[Visit]) -> list[Even
 
     A lab/measurement charted inside [admittime, dischtime] but left unlinked
     would sit outside the admission group and escape the admission-scoped
-    leakage guard. Here it is re-linked to the containing admission and flagged
-    ``hadm_imputed=True``. Events outside every admission window (genuinely
-    outpatient) correctly keep ``visit_id=None``. Admissions for one subject do
-    not overlap, so the first containing window is unambiguous.
+    leakage guard. An orphan contained in exactly ONE admission window is
+    re-linked to it and flagged ``hadm_imputed=True``. An orphan contained in
+    MORE THAN ONE window (overlapping/abutting admissions — real on full
+    MIMIC-IV and present in the demo) is ambiguous: we do NOT guess, we leave it
+    ``visit_id=None`` and flag ``hadm_ambiguous=True`` (F7-1). Orphans outside
+    every window (genuinely outpatient) keep ``visit_id=None``.
     """
     windows = [
         (v.admittime, v.dischtime, v.hadm_id)
@@ -103,14 +103,13 @@ def _relink_orphan_events(events: list[Event], visits: list[Visit]) -> list[Even
     out: list[Event] = []
     for e in events:
         if e.visit_id is None:
-            for admit, disch, hadm in windows:
-                if admit <= e.event_time <= disch:
-                    e = replace(
-                        e,
-                        visit_id=hadm,
-                        extra={**(e.extra or {}), "hadm_imputed": True},
-                    )
-                    break
+            matches = [h for admit, disch, h in windows if admit <= e.event_time <= disch]
+            if len(matches) == 1:
+                e = replace(
+                    e, visit_id=matches[0], extra={**(e.extra or {}), "hadm_imputed": True}
+                )
+            elif len(matches) > 1:
+                e = replace(e, extra={**(e.extra or {}), "hadm_ambiguous": True})
         out.append(e)
     return out
 
