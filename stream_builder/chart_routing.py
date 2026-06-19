@@ -34,6 +34,10 @@ _CATEGORY_ROLE: dict[str, str] = {
     "Cardiovascular (Pulses)": Role.CONDITION,
     "Cardiovascular (Pacer Data)": Role.CONDITION,  # provisional (FINDINGS Q4)
     "Pulmonary": Role.CONDITION,
+    # Respiratory mixes measured values (RR, SpO2, airway pressures -> condition)
+    # and ventilator settings (-> action). Default to condition; settings are
+    # caught by the setting overrides below before this default (ROLE-1).
+    "Respiratory": Role.CONDITION,
     "Neurological": Role.CONDITION,
     "GI/GU": Role.CONDITION,
     "Labs": Role.CONDITION,  # NOTE: duplicates labevents -> dedup deferred (F-2)
@@ -148,21 +152,17 @@ _GOAL_LABELS = {
     "Pain Goal",
 }
 
-# Ventilator-setting tokens (ROLE-1). High-precision: these are vent parameters
-# being SET, so they are actions regardless of the exact item naming. Avoids the
-# fragile closed allowlist that let PSV Level / Pinsp / BiPap modes fall through
-# to the Numeric->condition fallback (re-introducing the F-1 failure).
-_RESP_SETTING_RE = re.compile(r"\b(peep|psv|pinsp|fio2|epap|ipap|bipap|cpap)\b", re.IGNORECASE)
+# Alarm limits -> action. Anchored on 'alarm' / 'desat limit' only — NOT bare
+# 'high'/'low', which appear in fall-risk and other measurement labels (ROLE-2).
+_ALARM_RE = re.compile(r"\balarm\b|desat limit", re.IGNORECASE)
 
-# Respiratory drug interventions (nebulizers, metered-dose inhalers) -> action.
-_RESP_INTERVENTION_RE = re.compile(r"\b(neb|mdi)\b", re.IGNORECASE)
+# Explicit setting marker: a parenthetical '(Set)' or a trailing ' set'.
+_SET_RE = re.compile(r"\(set\)|\bset$", re.IGNORECASE)
 
-# Alarm limit / explicit-setting patterns -> action. ROLE-2: anchored on real
-# alarm/limit/"(set)" tokens only. Bare "high"/"low"/"set" were dropped — they
-# matched fall-risk items ("High risk Interventions") and prose, not just limits.
-_LIMIT_RE = re.compile(
-    r"(alarm|desat limit|\blimit\b|\(set\))",
-    re.IGNORECASE,
+# Ventilator settings recurring across labels regardless of the closed allowlist
+# (ROLE-1): PEEP, pressure-support (PSV), inspiratory pressure (Pinsp), FiO2.
+_VENT_SETTING_RE = re.compile(
+    r"\b(peep|psv|pinsp|pressure support|fio2|inspired o2)\b", re.IGNORECASE
 )
 
 
@@ -182,26 +182,18 @@ def route_chart_item(category: object, label: object, param_type: object) -> Rol
     if lab in _RESP_SETTING_LABELS or lab in _PAIN_ACTION_LABELS:
         return Role.ACTION
 
-    # 2) ventilator settings & respiratory drug interventions -> action (ROLE-1)
-    if _RESP_SETTING_RE.search(lab) or _RESP_INTERVENTION_RE.search(lab):
+    # 2) ventilator settings + alarm limits + explicit "(Set)" anywhere -> action
+    if _VENT_SETTING_RE.search(lab) or _ALARM_RE.search(lab) or _SET_RE.search(lab):
         return Role.ACTION
 
-    # 3) alarm limits / explicit "(set)" anywhere -> action
-    if _LIMIT_RE.search(lab):
-        return Role.ACTION
-
-    # 4) category default
+    # 3) category default
     mapped = _CATEGORY_ROLE.get(cat)
     if mapped == _EXCLUDE:
         return None
     if isinstance(mapped, Role):
         return mapped
 
-    # 5) unmapped category (incl. residual 'Respiratory' measurements): a numeric
-    # item is a measurement (condition); a non-numeric one is documentation
-    # (exclude). 'Respiratory' deliberately stays unmapped here so its residual
-    # numeric items default to condition while text docs are excluded; settings
-    # and interventions were already routed to action above.
+    # 4) unmapped category: numeric => condition, else documentation => exclude
     if ptype in ("Numeric", "Numeric with tag"):
         return Role.CONDITION
     return None
