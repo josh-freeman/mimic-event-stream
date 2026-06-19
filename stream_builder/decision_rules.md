@@ -1,8 +1,10 @@
 # Role-tagged event stream — decision rules (the spec that survived testing)
 
-Status: **v2** (survived 19 invariant tests over MIMIC-IV demo). Rules marked ⚠
-are still suspect / under active test. Clinical-policy calls awaiting human
-decision are in `FINDINGS.md` under "Needs human judgment".
+Status: **v2.1** (survived the invariant + oracle suite, 33 tests, over MIMIC-IV
+demo; data-backed invariants run the first 20 subjects, leakage guard verified
+over all 100). Rules marked ⚠ are still suspect / under active test.
+Clinical-policy calls awaiting human decision are in `FINDINGS.md` under "Needs
+human judgment".
 
 ## 0. Event model
 Every event carries: `subject_id`, `visit_id` (**= hadm_id, the admission — the
@@ -66,8 +68,11 @@ A `label` must never enter `history_{≤t}` used to predict a same-or-earlier
 `condition`. Enforced by three mechanisms: role_rank (label last on ties) +
 admission grouping by `hadm_id` (F-6) + re-anchoring admission labels after the
 last real event of the admission (§3, F-5). Verified by
-`test_no_label_before_same_admission_condition`: **0 violations** across all 100
-demo patients.
+`test_no_label_before_same_admission_condition`: **0 same-admission violations**
+across all 100 demo patients (259 admissions with both roles; the default suite
+runs the first 20). ⚠ This guards the *same-admission* surface only; orphan
+post-discharge conditions (F-7) and cross-admission chronic carryover are
+tracked separately in FINDINGS.
 
 ## 6. Rejected invariant
 "No event_time > dischtime" — **rejected**: 339 demo events legitimately occur

@@ -5,7 +5,9 @@ Clinical-policy calls are flagged **NEEDS HUMAN JUDGMENT** — not guessed.
 
 Dataset: `mimic4_demo` (open-access, 100 patients). All examples are demo
 patients, safe to quote. Invariants enforced by `tests/test_stream_invariants.py`
-(19 tests green over the first 20 demo subjects + pure unit tests).
++ oracle unit tests in `tests/test_dedup_unit.py` (33 collected, green). The
+data-backed invariants run over the **first 20** demo subjects (`N_SUBJECTS=20`);
+the leakage guard was additionally verified over **all 100** (see F-5).
 
 ---
 
@@ -61,9 +63,14 @@ leakage. 199 such conditions across the demo. Example (subject 10007818, adm
 2146-07-12 03:10 (post-discharge) sat *after* the diagnosis.
 **Fix:** `builder._reanchor_admission_labels` — each admission-level label is
 re-anchored to `max(dischtime−ε, last_non_label_event_of_admission + 1 min)`, so
-labels are always strictly last within their admission. Leakage violations across
-all 100 demo patients: **0**. Test: `test_no_label_before_same_admission_condition`.
-(This refines Q1 "keep at discharge" without splitting chronic/acute.)
+labels are always strictly last within their admission. Same-admission leakage
+violations across **all 100 demo patients (259 admissions with both a label and a
+condition): 0** — verified by a full-demo run; the default suite
+(`test_no_label_before_same_admission_condition`) exercises the first 20 subjects.
+(This refines Q1 "keep at discharge" without splitting chronic/acute.) **Scope:**
+this is the *same-admission* surface. Orphan post-discharge conditions
+(`visit_id=None`, after `dischtime`) and *cross-admission* chronic carryover are
+separate surfaces — see F-7 and the OPEN "leakage surfaces" note below.
 
 ### F-6 — `visit_id` namespace collision (hadm_id vs stay_id)
 ICU events were keyed by `stay_id`, hosp events + diagnoses by `hadm_id`, so
