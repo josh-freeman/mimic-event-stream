@@ -30,13 +30,17 @@ class Visit:
 def build_stream(loader: DemoLoader, subject_id: int) -> list[Event]:
     """Return the ordered event stream for one subject across all sources.
 
-    Admission-level labels are re-anchored after the last real event of their
-    admission (F-5/F-6 fix) so a discharge diagnosis can never precede a
-    post-discharge lab/med of the same admission — preserving the leakage guard.
+    Orphan (visit_id=None) events that fall inside an admission window are first
+    re-linked to that admission (F-7) so an in-hospital lab cannot escape the
+    admission-scoped leakage guard. Admission-level labels are then re-anchored
+    after the last real event of their admission (F-5/F-6 fix) so a discharge
+    diagnosis can never precede a post-discharge lab/med of the same admission —
+    preserving the leakage guard.
     """
     events: list[Event] = []
     for _name, extractor in registered().items():
         events.extend(extractor(loader, subject_id))
+    events = _relink_orphan_events(events, visits_for(loader, subject_id))  # F-7
     events = dedup_chart_lab_echoes(events, _labs_itemids(loader))  # F-2
     events = _reanchor_admission_labels(events)
     return order_stream(events)
@@ -75,6 +79,39 @@ def _reanchor_admission_labels(events: list[Event]) -> list[Event]:
             out.append(replace(e, event_time=anchor))
         else:
             out.append(e)
+    return out
+
+
+def _relink_orphan_events(events: list[Event], visits: list[Visit]) -> list[Event]:
+    """Link visit_id=None events that fall inside an admission window to that
+    admission (F-7).
+
+    A lab/measurement charted inside [admittime, dischtime] but left unlinked
+    would sit outside the admission group and escape the admission-scoped
+    leakage guard. Here it is re-linked to the containing admission and flagged
+    ``hadm_imputed=True``. Events outside every admission window (genuinely
+    outpatient) correctly keep ``visit_id=None``. Admissions for one subject do
+    not overlap, so the first containing window is unambiguous.
+    """
+    windows = [
+        (v.admittime, v.dischtime, v.hadm_id)
+        for v in visits
+        if v.admittime and v.dischtime
+    ]
+    if not windows:
+        return events
+    out: list[Event] = []
+    for e in events:
+        if e.visit_id is None:
+            for admit, disch, hadm in windows:
+                if admit <= e.event_time <= disch:
+                    e = replace(
+                        e,
+                        visit_id=hadm,
+                        extra={**(e.extra or {}), "hadm_imputed": True},
+                    )
+                    break
+        out.append(e)
     return out
 
 

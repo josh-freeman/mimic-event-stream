@@ -1,6 +1,6 @@
 # Role-tagged event stream — decision rules (the spec that survived testing)
 
-Status: **v2** (survived 17 invariant tests over MIMIC-IV demo). Rules marked ⚠
+Status: **v2** (survived 19 invariant tests over MIMIC-IV demo). Rules marked ⚠
 are still suspect / under active test. Clinical-policy calls awaiting human
 decision are in `FINDINGS.md` under "Needs human judgment".
 
@@ -82,3 +82,14 @@ same-minute lab are kept. Applied **before** label re-anchoring (§3) so anchors
 reflect the deduped event set. ⚠ Catches exact-name echoes only; **synonym**
 echoes (HCO3/Bicarbonate, BUN/Urea Nitrogen, Phosphorous/Phosphate) still survive
 — pending a curated synonym-map decision (F-2b, see FINDINGS).
+
+## 8. Orphan event re-linking (F-7)
+A `visit_id=None` (unlinked) event whose `event_time` falls inside an admission's
+`[admittime, dischtime]` is re-linked to that admission (`visit_id = hadm_id`,
+flagged `extra.hadm_imputed=true`). Unlinked in-hospital labs would otherwise sit
+outside the admission group and **escape the leakage guard** (§5). Runs **first**
+— before dedup (§7) and label re-anchoring (§3) — so the re-linked conditions are
+in scope when labels are pushed last within the admission. Events outside every
+admission window stay truly outpatient (`visit_id=None`). Verified by
+`test_no_orphan_lab_inside_admission_window`: 272 re-linked, **0** residual
+unlinked-inside-window over the first 20 demo subjects (leakage guard still 0).

@@ -5,7 +5,7 @@ Clinical-policy calls are flagged **NEEDS HUMAN JUDGMENT** — not guessed.
 
 Dataset: `mimic4_demo` (open-access, 100 patients). All examples are demo
 patients, safe to quote. Invariants enforced by `tests/test_stream_invariants.py`
-(17 tests green over the first 20 demo subjects + pure unit tests).
+(19 tests green over the first 20 demo subjects + pure unit tests).
 
 ---
 
@@ -80,6 +80,24 @@ condition exists at the same `(subject_id, minute)` with the same analyte token
 and numeric value. Chart-only point-of-care items (no same-minute lab) are kept.
 Result: 3,132 echoes dropped, **0 surviving** (was 3,132).
 Test: `test_no_chart_lab_echo_survives`.
+
+### F-7 — in-hospital labs left unlinked (`visit_id=None`) escape the leakage guard
+Some `labevents` rows carry no `hadm_id` even though their `charttime` falls
+inside a known admission window. Left as `visit_id=None`, they sit outside the
+admission group, so the admission-scoped leakage guard (F-5) never compares them
+against that admission's discharge label — a latent leak. Example (subject
+10000032, adm 22595853 [2180-05-06 22:23 .. 2180-05-07 17:15]):
+```
+2180-05-06 22:25  labevents  Basophils: 0.8 %    <- inside the window, but hadm_id=None
+```
+Across the first 20 demo subjects: **272** orphan-inside-window events (5
+subjects), all `labevents`. **Fix:** `builder._relink_orphan_events` runs first
+(before dedup and label re-anchor) and links each `visit_id=None` event whose
+`event_time` lies in an admission's `[admittime, dischtime]` to that admission,
+flagged `extra={"hadm_imputed": True}`. Events outside every window stay
+outpatient (`visit_id=None`). Result: 272 re-linked, **0** residual
+unlinked-inside-window; leakage guard still **0** violations. Test:
+`test_no_orphan_lab_inside_admission_window`.
 
 ---
 

@@ -157,6 +157,34 @@ def test_no_chart_lab_echo_survives(streams, loader):
 
 
 # --------------------------------------------------------------------------- #
+# Outpatient / orphan linkage — F-7
+# --------------------------------------------------------------------------- #
+def test_no_orphan_lab_inside_admission_window(streams, loader):
+    """A lab whose charttime falls inside an admission window must be linked to
+    that admission (visit_id set), not left visit_id=None — otherwise it escapes
+    the admission-scoped leakage guard. Truly-outpatient labs (outside every
+    window) correctly remain visit_id=None.
+    """
+    for sid, stream in streams.items():
+        windows = [
+            (v.admittime, v.dischtime, v.hadm_id)
+            for v in visits_for(loader, sid)
+            if v.admittime and v.dischtime
+        ]
+        offenders = []
+        for e in stream:
+            if e.visit_id is None:
+                for a, d, _h in windows:
+                    if a <= e.event_time <= d:
+                        offenders.append((e.source_table, e.event_time, e.value))
+                        break
+        assert not offenders, (
+            f"subject {sid}: {len(offenders)} orphan event(s) inside an admission "
+            f"window (unlinked); first={offenders[0]}"
+        )
+
+
+# --------------------------------------------------------------------------- #
 # Timestamp normalization — date-only events
 # --------------------------------------------------------------------------- #
 def test_day_resolution_events_anchored_at_noon(streams):
