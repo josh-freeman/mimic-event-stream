@@ -66,11 +66,8 @@ def _num_or_text(row: pd.Series) -> str:
     return "" if pd.isna(v) else str(v)
 
 
-def _valuenum(row: pd.Series) -> float | None:
-    """Parsed numeric value from the source `valuenum` column (None if absent).
-
-    Carried on the Event so dedup compares the TRUE value instead of scraping a
-    digit out of the rendered string (DEDUP-1)."""
+def _value_num(row: pd.Series) -> float | None:
+    """Numeric value (valuenum) for value-aware dedup; None if non-numeric (F-2/DEDUP-1)."""
     vn = row.get("valuenum")
     if pd.isna(vn):
         return None
@@ -106,7 +103,7 @@ def labevents(loader: DemoLoader, subject_id: int) -> list[Event]:
                 label_text=name,
                 value=f"{name}: {_num_or_text(r)}{flag}",
                 seq=_ival(r.get("labevent_id")),
-                value_num=_valuenum(r),
+                value_num=_value_num(r),
             )
         )
     return out
@@ -146,7 +143,7 @@ def chartevents(loader: DemoLoader, subject_id: int) -> list[Event]:
                 label_text=name,
                 value=f"{name}: {_num_or_text(r)}",
                 seq=int(r.name),
-                value_num=_valuenum(r),
+                value_num=_value_num(r),
             )
         )
     return out
