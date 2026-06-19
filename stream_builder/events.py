@@ -52,6 +52,14 @@ SOURCE_TABLE_RANK: dict[str, int] = {
     "procedures_icd": 7,
     "drgcodes": 8,
     "diagnoses_icd": 9,
+    # EHRSHOT / OMOP domains (condition_occurrence last: it is a label)
+    "measurement": 10,
+    "observation": 11,
+    "drug_exposure": 12,
+    "device_exposure": 13,
+    "procedure_occurrence": 14,
+    "visit_occurrence": 15,
+    "condition_occurrence": 16,
 }
 _UNKNOWN_TABLE_RANK = 99
 

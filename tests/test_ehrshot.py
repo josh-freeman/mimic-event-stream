@@ -1,0 +1,137 @@
+"""Oracle unit tests for the EHRSHOT (OMOP flat-timeline) extractor.
+
+EHRSHOT ships as one flat event table per patient
+(patient_id, start, end, code='VOCAB/concept_id', value, unit, visit_id,
+omop_table). These tests build synthetic rows by hand — NO credentialed EHRSHOT
+data is loaded — and assert the same role-tagged, causally-ordered Event stream
+the MIMIC builder produces.
+"""
+from __future__ import annotations
+
+import os
+
+import pandas as pd
+import pytest
+
+from stream_builder.ehrshot import build_ehrshot_stream, route_omop_event
+from stream_builder.events import Role, TimeResolution
+
+
+def _rows(records: list[dict]) -> pd.DataFrame:
+    cols = ["patient_id", "start", "end", "code", "value", "unit", "visit_id", "omop_table"]
+    return pd.DataFrame([{c: r.get(c) for c in cols} for r in records])
+
+
+# --------------------------------------------------------------------------- #
+# OMOP domain -> role
+# --------------------------------------------------------------------------- #
+def test_omop_table_role_mapping():
+    assert route_omop_event("measurement") is Role.CONDITION
+    assert route_omop_event("observation") is Role.CONDITION
+    assert route_omop_event("drug_exposure") is Role.ACTION
+    assert route_omop_event("procedure_occurrence") is Role.ACTION
+    assert route_omop_event("device_exposure") is Role.ACTION
+    # a recorded diagnosis is a clinician inference -> label (== MIMIC diagnoses_icd)
+    assert route_omop_event("condition_occurrence") is Role.LABEL
+    # structural / non-physical rows are excluded from the event stream
+    assert route_omop_event("visit_occurrence") is None
+    assert route_omop_event("person") is None
+    assert route_omop_event("note") is None
+    assert route_omop_event("death") is None
+    assert route_omop_event("totally_unknown_table") is None
+
+
+# --------------------------------------------------------------------------- #
+# build_ehrshot_stream: roles, timestamps, exclusion, ordering
+# --------------------------------------------------------------------------- #
+def test_build_maps_rows_to_role_tagged_events_in_order():
+    rows = _rows([
+        {"patient_id": 7, "start": "2020-01-01 09:00", "code": "RxNorm/123",
+         "value": "", "unit": "", "visit_id": 50, "omop_table": "drug_exposure"},
+        {"patient_id": 7, "start": "2020-01-01 08:30", "code": "LOINC/2160-0",
+         "value": "1.1", "unit": "mg/dL", "visit_id": 50, "omop_table": "measurement"},
+        {"patient_id": 7, "start": "2020-01-01", "code": "SNOMED/73211009",
+         "value": "", "unit": "", "visit_id": 50, "omop_table": "condition_occurrence"},
+        {"patient_id": 7, "start": "2020-01-01 10:00", "code": "Visit/IP",
+         "value": "", "unit": "", "visit_id": 50, "omop_table": "visit_occurrence"},
+    ])
+    stream = build_ehrshot_stream(rows, patient_id=7)
+
+    # visit_occurrence is excluded; the other three become events
+    assert len(stream) == 3
+    tables = [e.source_table for e in stream]
+    assert "visit_occurrence" not in tables
+
+    by_table = {e.source_table: e for e in stream}
+    assert by_table["measurement"].role is Role.CONDITION
+    assert by_table["measurement"].value_num == 1.1
+    assert by_table["drug_exposure"].role is Role.ACTION
+    assert by_table["condition_occurrence"].role is Role.LABEL
+    assert all(e.subject_id == 7 and e.visit_id == 50 for e in stream)
+
+    # deterministic causal order (already sorted)
+    from stream_builder.events import sort_key
+    assert [sort_key(e) for e in stream] == sorted(sort_key(e) for e in stream)
+
+
+def test_date_only_condition_is_day_resolution_at_noon():
+    rows = _rows([
+        {"patient_id": 7, "start": "2020-01-01", "code": "SNOMED/1",
+         "value": "", "unit": "", "visit_id": 1, "omop_table": "condition_occurrence"},
+        {"patient_id": 7, "start": "2020-01-01 08:30", "code": "LOINC/1",
+         "value": "5", "unit": "x", "visit_id": 1, "omop_table": "measurement"},
+    ])
+    stream = build_ehrshot_stream(rows, patient_id=7)
+    cond = next(e for e in stream if e.source_table == "condition_occurrence")
+    meas = next(e for e in stream if e.source_table == "measurement")
+    assert cond.time_resolution is TimeResolution.DAY
+    assert (cond.event_time.hour, cond.event_time.minute) == (12, 0)
+    assert cond.time_imputed is True
+    assert meas.time_resolution is TimeResolution.MINUTE
+    assert meas.time_imputed is False
+
+
+def test_condition_label_sorts_after_same_time_measurement():
+    """At an identical timestamp a measurement (condition) must precede a recorded
+    diagnosis (label) — the leakage tie-break, same as MIMIC."""
+    t = "2020-01-01 12:00"
+    rows = _rows([
+        {"patient_id": 7, "start": t, "code": "SNOMED/1", "value": "", "unit": "",
+         "visit_id": 1, "omop_table": "condition_occurrence"},
+        {"patient_id": 7, "start": t, "code": "LOINC/1", "value": "5", "unit": "x",
+         "visit_id": 1, "omop_table": "measurement"},
+    ])
+    stream = build_ehrshot_stream(rows, patient_id=7)
+    roles = [e.role for e in stream]
+    assert roles == [Role.CONDITION, Role.LABEL]
+
+
+def test_other_patients_rows_are_ignored():
+    rows = _rows([
+        {"patient_id": 7, "start": "2020-01-01 08:30", "code": "LOINC/1", "value": "5",
+         "unit": "x", "visit_id": 1, "omop_table": "measurement"},
+        {"patient_id": 8, "start": "2020-01-01 08:30", "code": "LOINC/1", "value": "9",
+         "unit": "x", "visit_id": 2, "omop_table": "measurement"},
+    ])
+    stream = build_ehrshot_stream(rows, patient_id=7)
+    assert len(stream) == 1 and stream[0].subject_id == 7
+
+
+# --------------------------------------------------------------------------- #
+# Optional smoke test on real (licensed) EHRSHOT data — skipped unless opted in.
+# Run with: WMB_EHRSHOT_CSV=/path/ehrshot.csv WMB_EHRSHOT_PID=<id> pytest -q
+# --------------------------------------------------------------------------- #
+@pytest.mark.skipif(
+    not os.environ.get("WMB_EHRSHOT_CSV"),
+    reason="set WMB_EHRSHOT_CSV (+ WMB_EHRSHOT_PID) to smoke-test real EHRSHOT",
+)
+def test_real_ehrshot_smoke():
+    from stream_builder.ehrshot import load_ehrshot_patient
+    from stream_builder.events import sort_key
+
+    csv = os.environ["WMB_EHRSHOT_CSV"]
+    pid = int(os.environ.get("WMB_EHRSHOT_PID", "0"))
+    rows = load_ehrshot_patient(csv, pid)
+    stream = build_ehrshot_stream(rows, pid)
+    assert all(isinstance(e.role, Role) for e in stream)
+    assert [sort_key(e) for e in stream] == sorted(sort_key(e) for e in stream)

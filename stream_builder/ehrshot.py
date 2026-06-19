@@ -1,0 +1,159 @@
+"""EHRSHOT (OMOP flat-timeline) -> role-tagged event stream.
+
+EHRSHOT already ships as one flat event table per patient — exactly the shape the
+MIMIC builder works hard to assemble:
+
+    patient_id, start, end, code='VOCAB/concept_id', value, unit, visit_id, omop_table
+
+So integration reuses the same `Event` model, `Role`/`TimeResolution` enums, and
+deterministic `sort_key`. Only two things differ from MIMIC:
+
+1. Role comes from the OMOP DOMAIN (`omop_table`), not a MIMIC table name:
+   measurement/observation -> condition, drug/procedure/device -> action,
+   condition_occurrence -> label (a recorded diagnosis is a clinician inference,
+   exactly like MIMIC `diagnoses_icd`). visits / person / notes / death are
+   structural or out-of-scope and excluded from the physical stream.
+
+2. Diagnoses carry a REAL (if often date-only) timestamp, unlike MIMIC's
+   untimestamped `diagnoses_icd`. We therefore do NOT re-anchor labels to an
+   admission boundary (EHRSHOT visits are frequently outpatient and there is no
+   discharge anchor). Causal validity rests on the recorded timestamps + the
+   role tie-break (condition < action < label at an equal time) + the benchmark's
+   own `prediction_time` cutoff applied at training/eval time.
+
+Vocabulary note: codes stay in native OMOP form (`LOINC/...`, `SNOMED/...`). A
+shared MIMIC<->OMOP code space (for one model over both datasets) is a separate
+ETL concern and intentionally NOT done here.
+"""
+from __future__ import annotations
+
+from datetime import datetime
+
+import pandas as pd
+
+from .events import Event, Role, order_stream
+
+# OMOP domain (omop_table) -> role. Absent / structural domains -> excluded.
+_OMOP_ROLE: dict[str, Role] = {
+    "measurement": Role.CONDITION,        # labs, vitals
+    "observation": Role.CONDITION,        # heterogeneous (smoking status, etc.) — provisional
+    "drug_exposure": Role.ACTION,
+    "procedure_occurrence": Role.ACTION,
+    "device_exposure": Role.ACTION,
+    "condition_occurrence": Role.LABEL,   # recorded diagnosis = clinician inference
+}
+# Structural / non-physical / out-of-scope rows: not part of the event stream.
+_OMOP_EXCLUDE: frozenset[str] = frozenset(
+    {"visit_occurrence", "visit_detail", "person", "note", "death"}
+)
+
+
+def route_omop_event(omop_table: object, code: object = None) -> Role | None:
+    """Route one EHRSHOT row to a role, or None to exclude it.
+
+    Role is decided by the OMOP domain. Unknown / structural domains return None
+    (excluded) rather than being silently defaulted to a physical role.
+    """
+    table = "" if omop_table is None else str(omop_table)
+    if table in _OMOP_EXCLUDE:
+        return None
+    return _OMOP_ROLE.get(table)
+
+
+def _value_num(value: object) -> float | None:
+    """Numeric value if the OMOP `value` is numeric, else None."""
+    if value is None or (isinstance(value, float) and pd.isna(value)):
+        return None
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _resolve_time(ts: pd.Timestamp) -> tuple[datetime, bool, bool]:
+    """Return (event_time, is_date_only, imputed).
+
+    OMOP EHR timestamps are frequently date-only (midnight) for conditions and
+    procedures. A midnight timestamp is treated as DAY resolution and anchored at
+    noon (imputed), mirroring MIMIC's date-only handling; any non-midnight time is
+    minute-precise and trusted.
+    """
+    dt = ts.to_pydatetime()
+    if (dt.hour, dt.minute, dt.second, dt.microsecond) == (0, 0, 0, 0):
+        return datetime(dt.year, dt.month, dt.day, 12, 0), True, True
+    return dt.replace(second=0, microsecond=0), False, False
+
+
+def ehrshot_events(rows: pd.DataFrame, patient_id: int) -> list[Event]:
+    """Map one patient's EHRSHOT rows to role-tagged Events (unordered)."""
+    from .events import TimeResolution
+
+    df = rows[(rows["patient_id"] == patient_id) & rows["start"].notna()]
+    out: list[Event] = []
+    for seq, (_, r) in enumerate(df.iterrows()):
+        role = route_omop_event(r.get("omop_table"), r.get("code"))
+        if role is None:
+            continue
+        event_time, is_day, imputed = _resolve_time(pd.Timestamp(r["start"]))
+        resolution = TimeResolution.DAY if is_day else TimeResolution.MINUTE
+        code = "" if r.get("code") is None else str(r.get("code"))
+        raw_val = r.get("value")
+        val_s = "" if (raw_val is None or (isinstance(raw_val, float) and pd.isna(raw_val))) else str(raw_val)
+        unit = r.get("unit")
+        unit_s = f" {unit}" if (unit is not None and not (isinstance(unit, float) and pd.isna(unit)) and str(unit)) else ""
+        out.append(
+            Event(
+                subject_id=int(patient_id),
+                visit_id=_opt_int(r.get("visit_id")),
+                stay_id=None,
+                event_time=event_time,
+                time_resolution=resolution,
+                time_imputed=imputed,
+                role=role,
+                source_table=str(r.get("omop_table")),
+                code=code,
+                label_text=code,
+                value=f"{code}: {val_s}{unit_s}".rstrip(": ").strip() or code,
+                seq=seq,
+                value_num=_value_num(raw_val),
+            )
+        )
+    return out
+
+
+def build_ehrshot_stream(rows: pd.DataFrame, patient_id: int) -> list[Event]:
+    """Return the ordered, role-tagged event stream for one EHRSHOT patient.
+
+    Unlike the MIMIC builder there is no orphan re-link or label re-anchor:
+    EHRSHOT events already carry real timestamps and visit ids, so causal order
+    comes directly from `order_stream` (the role tie-break still places a recorded
+    diagnosis after a same-timestamp measurement).
+    """
+    return order_stream(ehrshot_events(rows, patient_id))
+
+
+def load_ehrshot_patient(
+    csv_path: str, patient_id: int, chunksize: int = 500_000
+) -> pd.DataFrame:
+    """Return one patient's rows from the EHRSHOT flat CSV.
+
+    The real `EHRSHOT_ASSETS/data/ehrshot.csv` is ~41M rows, so it is read in
+    chunks and filtered by `patient_id` — the whole file is never held in memory.
+    Expected columns: patient_id, start, end, code, value, unit, visit_id,
+    omop_table. (EHRSHOT data is access-controlled; pass a licensed path.)
+    """
+    frames: list[pd.DataFrame] = []
+    for chunk in pd.read_csv(csv_path, chunksize=chunksize, low_memory=False):
+        hit = chunk[chunk["patient_id"] == patient_id]
+        if len(hit):
+            frames.append(hit)
+    return pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
+
+
+def _opt_int(v: object) -> int | None:
+    if v is None or (isinstance(v, float) and pd.isna(v)):
+        return None
+    try:
+        return int(v)
+    except (TypeError, ValueError):
+        return None
