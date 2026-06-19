@@ -26,9 +26,20 @@ Alarms       Heart Rate Alarm - High     -> ACTION (alarm limit)
 Care Plans   *                           -> EXCLUDE (documentation)
 ```
 **Fix:** `stream_builder/chart_routing.py` — item-level router over
-(`d_items.category`, `label`, `param_type`). Result over actual demo events:
-**48.6% condition, 32.3% action, 19.1% excluded** (was 100% condition).
+(`d_items.category`, `label`, `param_type`). Result over actual demo chart rows:
+**49.0% condition, 31.9% action, 19.1% excluded** (was 100% condition).
 Test: `test_chartevents_never_label`, `test_route_chart_item`.
+
+> **ROLE-1/ROLE-2 hardening (audit).** The original closed setting allowlist let
+> ventilator settings outside it (PSV Level, Pinsp, BiPap modes) regress to
+> condition via the Numeric fallback — the exact F-1 failure. Added a
+> high-precision vent-setting token rule
+> (`peep|psv|pinsp|fio2|epap|ipap|bipap|cpap`) plus a neb/MDI intervention rule
+> → action (**21,024** Respiratory rows now route to action). Also tightened the
+> alarm/limit rule: bare `high`/`low`/`set` were dropped because they flipped real
+> items (e.g. "High risk (>51) Interventions", a fall-risk assessment) to action.
+> Residual 'Respiratory' curation (measured Total/Auto-PEEP vs set PEEP;
+> trach/circuit care items) remains a documented provisional (Q4).
 
 ### F-4 — proposed invariant "no event_time > dischtime" is FALSE on real data
 The brief proposed asserting no event lands after discharge. Empirically **339

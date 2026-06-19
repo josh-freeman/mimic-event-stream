@@ -223,6 +223,20 @@ def test_stream_is_deterministically_ordered(streams):
         ("Routine Vital Signs", "Heart Rate", "Numeric", Role.CONDITION),
         ("Care Plans", "Care Plan", "Text", None),
         ("MD Progress Note", "Progress Note", "Text", None),
+        # ROLE-1: vent settings outside the original allowlist must be ACTION,
+        # not silently regress to condition via the Numeric param fallback.
+        ("Respiratory", "PSV Level", "Numeric", Role.ACTION),
+        ("Respiratory", "Pinsp (Draeger only)", "Numeric", Role.ACTION),
+        ("Respiratory", "PEEP set", "Numeric", Role.ACTION),
+        ("Respiratory", "BiPap Mode", "Text", Role.ACTION),
+        ("Respiratory", "Small Volume Neb Drug #1", "Text", Role.ACTION),
+        # ...but genuine Respiratory measurements stay condition.
+        ("Respiratory", "Respiratory Rate", "Numeric", Role.CONDITION),
+        ("Respiratory", "Tidal Volume (observed)", "Numeric", Role.CONDITION),
+        # ROLE-2: bare "high"/"low" must NOT flip a real item to action
+        # (fall-risk assessment, not an alarm limit).
+        ("Routine Vital Signs", "High risk (>51) Interventions", "Text", Role.CONDITION),
+        ("Alarms", "Heart Rate Alarm - High", "Numeric", Role.ACTION),  # real alarm limit
     ],
 )
 def test_route_chart_item(category, label, param, expected):
