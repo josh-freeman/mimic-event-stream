@@ -184,6 +184,37 @@ NEEDS-HUMAN-JUDGMENT question below.
   action (large volume), `Cardiovascular (Pacer Data)` → condition,
   `Scores - APACHE*` → excluded (clinician-derived severity score — arguably a
   label). `Pain/Sedation` goals (`Goal Richmond-RAS Scale`) → excluded.
+- **Q4b — other clinician-derived scores (ROLE-4).** APACHE is excluded but
+  RASS / Riker-SAS / Braden / GCS currently route to **condition**, with no
+  distinguishing principle. Note the router structurally **cannot emit `label`**
+  (it returns condition/action/exclude), so any chartevents-resident clinician
+  inference is forced into one of those. Decide one uniform policy for named
+  severity/assessment scores (observed condition vs excluded vs a future label
+  path).
+
+---
+
+## BACKLOG (lower-severity audit items — documented, non-blocking)
+These came from the self-audit + verification pass and are recorded so the trail
+is complete. None block the presentation.
+
+- **TS-1 (within-minute order).** Minute truncation discards true sub-minute order;
+  2,886 (subject, minute) buckets over the first 20 subjects hold both an action
+  and a condition, so within-minute order is role-decided, not time-decided. Design
+  choice (see decision_rules §1); preserving second-level order for
+  `resolution=minute` events is an option for Hao.
+- **TS-2 (sort-key injectivity).** The 5-tuple key is not provably injective
+  (`seq_num` is admission-scoped), but on the demo there are **0** collisions and
+  ordering is invariant to input permutation
+  (`test_order_is_invariant_to_input_permutation`); genuine ties fall back to
+  deterministic stable input order. Documented in decision_rules §4.
+- **ROLE-3 / param fallback.** The unmapped-category fallback still references the
+  MIMIC-III value `"Numeric with tag"` and defaults unknown itemids to condition;
+  a future cleanup should drop the dead value and flag unknown-itemid fallbacks
+  rather than silently defaulting.
+- **`omr` reserved/unwired.** `omr` has a `SOURCE_TABLE_RANK` slot but no extractor
+  or loader yet (decision_rules §4) — the main inter-admission outpatient-measure
+  source, deferred.
 
 ---
 

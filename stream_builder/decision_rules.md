@@ -26,6 +26,17 @@ precision lives in `time_resolution`, never in the timestamp.**
   `resolution=day`, `imputed=true`.
 - Admission-level (no time at all, e.g. `diagnoses_icd`, `drgcodes`) →
   `resolution=admission`, `imputed=true`, anchored at `dischtime − 1 min` (§3).
+- `hour` / `none` resolutions are **reserved but not yet emitted** (no current
+  source produces them); they exist for future hour-precise / untimed sources
+  (notes, ED). Demo streams only ever carry {minute, day, admission}.
+- ⚠ **Sub-minute order is intentionally discarded (TS-1).** Minute-precise sources
+  are truncated to the minute, so within a single minute the order is decided by
+  `role_rank` (§4), not by true seconds. On the first 20 demo subjects **2,886
+  (subject, minute) buckets hold both an action and a condition**, so a same-minute
+  action that causally preceded a condition is ordered *after* it. This is a
+  conscious choice (honest precision over fake sub-minute order); preserving real
+  second-level order for `resolution=minute` events is an option to confirm with
+  Hao if within-minute action→condition causality matters for the model.
 
 ## 2. Role assignment (table → role)
 | Source | Role | Confidence |
@@ -63,8 +74,17 @@ true onset is unknowable from the table. Status / care-directive V-codes remain
 `(event_time, resolution_rank, role_rank, source_table_rank, seq)`
 - resolution_rank: minute < hour < day < admission < none (finer/more-trusted first)
 - role_rank: **condition < action < label**
-- source_table_rank: explicit map in `events.SOURCE_TABLE_RANK`
-- seq: seq_num (admission-level) or source row id
+- source_table_rank: explicit map in `events.SOURCE_TABLE_RANK` (MIMIC tables 0–9;
+  EHRSHOT/OMOP domains 10–16; `omr` is ranked but **reserved/unwired** — no
+  extractor yet)
+- seq: per-table tie-break — `labevent_id` (global) for labs, the pandas row index
+  for ICU tables, or admission-scoped `seq_num` for diagnoses (TS-2: `seq_num` is
+  not globally unique, so the 5-tuple is not provably injective)
+- In practice the key **is** a total order on the demo: 0 identical-key collisions
+  over the first 20 subjects, and re-sorting a reversed input reproduces the
+  canonical order (`test_order_is_invariant_to_input_permutation`). Genuine ties
+  fall back to stable input order, which is itself deterministic (fixed extractor
+  iteration).
 
 ## 5. Leakage guard (the whole point)
 A `label` must never enter `history_{≤t}` used to predict a **same-admission**

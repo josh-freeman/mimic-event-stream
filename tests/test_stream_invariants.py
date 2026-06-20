@@ -229,6 +229,19 @@ def test_stream_is_deterministically_ordered(streams):
         ], f"subject {sid}: stream not in canonical order"
 
 
+def test_order_is_invariant_to_input_permutation(streams):
+    """Stronger determinism (audit TS-2): sorting a REVERSED copy yields the same
+    key sequence. If two distinct events shared an identical sort_key, the stable
+    sort would let input order leak into the result and this would differ — so a
+    pass means the key is effectively a total order on the demo (0 collisions)."""
+    for sid, stream in streams.items():
+        canonical = [sort_key(e) for e in stream]
+        from_reversed = [sort_key(e) for e in order_stream(list(reversed(stream)))]
+        assert from_reversed == canonical, (
+            f"subject {sid}: canonical order depends on input order (sort_key collision)"
+        )
+
+
 # --------------------------------------------------------------------------- #
 # Pure unit tests (no data) — router + sort key
 # --------------------------------------------------------------------------- #
