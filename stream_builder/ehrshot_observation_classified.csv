@@ -1,0 +1,804 @@
+code,name,role,confidence,count,numeric_pct
+LOINC/LP21258-6,Oxygen saturation (SpO2 / pulse oximetry vital sign),condition,high,1131300,1
+LOINC/8327-9,Body temperature,condition,high,225319,0.997
+LOINC/72166-2,Tobacco smoking status,context,high,126212,0
+SNOMED/713914004,Subject of record / documentation source qualifier,exclude,low,126194,0
+SNOMED/230056004,Cigarette consumption,context,high,126159,0
+SNOMED/230057008,Cigar consumption (observable entity / tobacco use),context,high,126084,0
+SNOMED/228510007,Tobacco smoking consumption (smoking status),context,high,126083,0
+SNOMED/228490006,Alcohol intake (observable entity),context,high,126081,0
+SNOMED/230058003,Pipe tobacco consumption,context,medium,126081,0
+SNOMED/110483000,Tobacco user / smoker,context,high,123592,0
+SNOMED/417662000,History of clinical finding in subject,context,high,116762,0
+LOINC/8663-7,Cigarettes smoked current (pack/day) - Reported,context,high,70996,0.541
+LOINC/67741-9,Smoking tobacco use duration,context,high,32649,1
+SNOMED/450819000,Smoking/social-history status finding (valueless),context,low,31314,0
+SNOMED/308335008,Patient encounter procedure,exclude,medium,31270,0
+LOINC/29742-4,Postoperative diagnosis Narrative,label,high,30555,0
+SNOMED/229819007,Finding of tobacco use and exposure,context,high,21636,0.013
+SNOMED/58000006,Discharge from hospital / administrative disposition,exclude,medium,16348,0
+LOINC/34109-9,Note,exclude,high,14608,0
+SNOMED/416940007,History of procedure,context,high,12666,0
+LOINC/42344-2,Discharge diet (narrative),exclude,medium,9775,0
+SNOMED/449431000124100,US-specific documentation/care concept (HEDIS-associated),exclude,low,9493,0
+LOINC/78662-4,Physical therapy procedure note,exclude,high,7491,0
+LOINC/82122-3,Survey/assessment item (unresolved),context,low,7028,0.049
+SNOMED/281296001,Review of systems,exclude,low,6208,0.046
+SNOMED/225358003,Wound care,exclude,low,5685,0
+SNOMED/710814002,Patient care/social-care status,context,low,5643,0
+LOINC/78477-7,Occupational therapy note,exclude,high,5514,0
+SNOMED/287761000000107,Comment/administrative note (UK extension),exclude,low,5412,0
+LOINC/69730-0,Instructions,exclude,high,4183,0
+SNOMED/711150003,Long-term current use of drug therapy,context,medium,3889,0
+LOINC/74213-0,Discharge instructions,exclude,high,3885,0
+SNOMED/371439000,History of clinical finding (situation),context,medium,3863,0
+LOINC/57154-7,Clinical document section heading,exclude,low,3862,0
+SNOMED/281685003,Chronic (clinical course qualifier),exclude,medium,3762,0
+SNOMED/266929003,Tobacco smoking behavior (social history),context,high,3315,0
+SNOMED/134435003,General medical examination / encounter,exclude,medium,2914,0
+SNOMED/710815001,Social history / lifestyle finding (unresolved),context,low,2780,0
+SNOMED/260846005,Qualifier value / non-clinical qualifier,exclude,low,2653,0
+LOINC/34800-3,Pathology report note,exclude,medium,2596,0
+SNOMED/107724000,Patient transfer / administrative status finding,exclude,low,2533,0
+SNOMED/161632004,Social/personal history finding (history of),context,low,2517,0
+SNOMED/288469009,Ability to perform washing and drying of self activities (observable),context,medium,2434,0
+LOINC/74712-1,Expiration date (administrative),exclude,medium,2384,0.023
+SNOMED/439272007,Alcohol consumption-related finding,context,low,2370,0
+SNOMED/429074009,History of cardiovascular surgery (situation),context,high,2297,0
+LOINC/78672-3,Tobacco/substance-use screening survey item,context,low,1935,0
+SNOMED/702738006,Health maintenance / screening status finding,context,low,1857,0
+LOINC/57138-0,Gastroenterology referral note,exclude,high,1799,0
+SNOMED/76464004,Fever / Hot (finding),condition,low,1797,0
+SNOMED/710816000,Assessment using clinical scale/tool (valueless grouper),label,low,1686,0
+LOINC/18748-4,Diagnostic imaging study (report header),exclude,medium,1533,0
+LOINC/83186-7,Survey/assessment panel instrument,exclude,low,1505,0
+SNOMED/406221003,Current every day smoker (smoking status),context,medium,1449,0
+SNOMED/59524001,Blood bank procedure,exclude,medium,1446,0
+LOINC/34841-7,Outpatient Note,exclude,high,1440,0
+LOINC/78654-1,Tobacco/substance-use screening survey item,context,low,1416,0
+SNOMED/448741000124107,US extension documentation/status concept,exclude,low,1374,0
+SNOMED/62014003,Adverse reaction to drug,label,high,1371,0
+LOINC/57149-7,Alcohol/substance use history,context,medium,1367,0
+LOINC/57150-5,Social/family history panel (LOINC history grouper),context,low,1363,0
+LOINC/88030-2,Tobacco/social history panel,context,low,1337,0
+LOINC/57133-1,PhenX domain/survey panel,context,low,1336,0
+LOINC/57135-6,Clinical document section heading,exclude,low,1319,0
+SNOMED/183655000,Hospital admission,exclude,high,1315,0
+SNOMED/183545006,Referral to physician,action,medium,1302,0
+SNOMED/11545006,Order (document type),exclude,low,1289,0
+LOINC/57170-3,History and physical note (document),exclude,high,1263,0
+SNOMED/40274000,Family history finding,context,medium,1236,0
+SNOMED/703398004,Counseling / care-process finding,exclude,low,1209,0
+SNOMED/267024001,Symptom/finding of abdomen or GI (history finding),context,low,1171,0
+SNOMED/22325002,Never smoked tobacco / nonsmoker,context,high,1155,0
+LOINC/57145-5,PhenX survey panel,context,low,1139,0
+SNOMED/150781000119103,History/status finding (US extension),context,low,1137,0
+SNOMED/429087003,History/status finding (uncertain),context,low,1136,0
+LOINC/84303-7,Wound care management Consult note,exclude,high,1087,0
+LOINC/85222-8,Assessment/survey instrument item,context,low,1076,0
+LOINC/57176-0,Plan of care note (document section),exclude,high,999,0
+LOINC/44767-2,Consult/referral note,exclude,medium,996,0
+SNOMED/416406003,Procedure-history finding,context,low,989,0
+LOINC/8716-3,Vital signs (panel/section grouper),exclude,medium,946,0
+SNOMED/60689008,Ex-smoker / former tobacco use,context,high,944,0
+OMOP Extension/OMOP4912978,OMOP Extension administrative/status concept,exclude,low,925,0
+LOINC/64100-1,Document/assessment heading,exclude,low,915,0
+SNOMED/133898004,Screening procedure,exclude,medium,859,0
+LOINC/74015-9,Care plan,exclude,medium,852,0
+LOINC/85864-7,Assessment/survey instrument item,context,low,804,0
+LOINC/57168-7,Health concerns document (note section),exclude,medium,797,0
+SNOMED/708180007,History/status finding,context,low,796,0
+LOINC/56797-4,Tobacco smoking status NHIS,context,high,780,0
+SNOMED/105502003,Dependence on enabling machine or device / functional status,context,low,778,0
+SNOMED/443460007,Tobacco smoking status / never smoker,context,high,777,0
+SNOMED/702943006,Goals of care / care status finding,context,low,746,0
+LOINC/57159-6,Clinical document section heading,exclude,low,736,0
+SNOMED/449107008,Clinical finding (uncertain),context,low,723,0
+SNOMED/34431008,Clinical finding (finding) [hierarchy root],label,low,710,0
+LOINC/34122-2,History and physical note (document type),exclude,high,705,0
+SNOMED/266995000,Non-smoker / tobacco use status,context,medium,697,0
+LOINC/57137-2,Referral note,exclude,high,695,0
+SNOMED/439771001,Drug therapy history finding,context,low,689,0
+SNOMED/443325000,History/screening finding,context,low,686,0
+LOINC/57177-8,Family member health status panel / family history,context,medium,675,0
+SNOMED/161633009,History of finding (history-taking finding),context,medium,670,0
+LOINC/57164-6,Clinical document section heading,exclude,low,650,0
+SNOMED/185351004,Encounter / visit administrative concept,exclude,low,649,0
+SNOMED/229306004,Mobility/physical functional status finding,context,low,642,0
+SNOMED/438517001,Smoking/tobacco-related finding,context,low,638,0
+SNOMED/370861006,Clinical assessment / problem status finding,label,low,635,0
+LOINC/57166-1,Referral note,exclude,medium,634,0
+SNOMED/746221008,Status/finding (extension),context,low,630,0
+LOINC/77432-3,Social history panel/screening (LOINC),context,low,620,0
+LOINC/72555-6,Social/behavioral history item,context,low,612,0
+LOINC/57157-0,PhenX survey panel,context,low,611,0
+SNOMED/413467001,Alcohol/lifestyle intake finding,context,low,607,0
+SNOMED/2494005,Serum specimen / specimen concept,exclude,low,603,0
+LOINC/57173-7,Plan of care note,exclude,low,602,0
+SNOMED/390906007,Follow-up encounter/visit,exclude,medium,589,0
+SNOMED/306124000,Referral / discharge disposition (administrative),exclude,low,554,0
+SNOMED/429050006,History/status clinical finding,context,low,548,0
+LOINC/11507-1,Subsequent evaluation note,exclude,medium,541,0
+SNOMED/162864005,Body mass index 30+ - obesity,context,low,526,0
+SNOMED/87309006,Tobacco smoking behavior finding,context,medium,524,0
+SNOMED/428283002,History of finding / clinical history,context,low,501,0
+CPT4/4014F,CPT Category II performance-measure code,exclude,medium,499,0
+LOINC/34760-9,Physical findings / general assessment note,exclude,medium,494,0
+LOINC/78568-3,Visit/clinical note section,exclude,low,491,0
+SNOMED/225316001,Health education / information given,exclude,low,488,0
+SNOMED/306148009,Discharge to / referral disposition (administrative),exclude,low,469,0
+LOINC/11544-4,Pathology report (final diagnosis),exclude,low,469,0
+SNOMED/492611000000102,Coded finding (UK extension),context,low,461,0.267
+SNOMED/11429006,Consultation / encounter finding,exclude,low,452,0
+SNOMED/310156009,Smoking/tobacco-related lifestyle finding,context,low,437,0
+LOINC/77427-3,Survey/assessment document,exclude,low,415,0
+LOINC/57156-2,Clinical document section heading,exclude,low,415,0
+SNOMED/1912002,Clinical finding (uncertain),context,low,401,0
+SNOMED/840546002,Exposure to SARS-CoV-2 (event),context,medium,400,0
+LOINC/57165-3,LOINC panel / orders header,context,low,397,0
+SNOMED/305349003,Patient admission (administrative encounter event),exclude,medium,390,0
+SNOMED/371622005,Patient status/condition finding,context,low,386,0
+SNOMED/308064009,Procedure-status / administrative finding,exclude,low,385,0
+SNOMED/421286000,Allergy/history finding (no value),context,low,384,0
+LOINC/11529-5,Procedure/study report header (gynecologic cytology),exclude,low,383,0
+SNOMED/698353005,Education/counseling or care-status finding,context,low,380,0
+LOINC/34788-0,Diagnostic/report document type,exclude,low,379,0
+SNOMED/417511005,Propensity to adverse reaction / allergy status,context,medium,378,0
+LOINC/78671-5,Goal / care plan element,exclude,low,374,0
+LOINC/86371-2,Assessment/survey item,context,low,364,0
+SNOMED/408512008,Body mass index (observable entity),condition,medium,357,0
+SNOMED/238131007,Overweight (body habitus finding),context,high,353,0
+SNOMED/698308008,Education/counseling care finding,exclude,low,351,0
+SNOMED/282100009,Adverse reaction / history finding,context,low,344,0
+LOINC/78676-4,Social/clinical questionnaire item,context,low,335,0
+SNOMED/717810008,History/situation finding,context,low,334,0
+SNOMED/429740004,History/status finding,context,low,328,0
+SNOMED/736726000,Clinical finding (uncertain),context,low,320,0
+LOINC/82824-4,Clinical note/document section,exclude,low,317,0
+LOINC/34847-4,Comprehensive history and physical note,exclude,high,312,0
+LOINC/34099-2,Cardiology consult/document note,exclude,medium,310,0
+SNOMED/608848006,History/status finding,context,low,310,0
+SNOMED/453561000124105,History/status finding (US extension),context,low,309,0
+LOINC/11450-4,Problem list - Reported,label,medium,308,0
+LOINC/34797-1,Clinical note / consultation document,exclude,medium,306,0
+LOINC/57153-9,PhenX survey panel,context,low,303,0
+SNOMED/153351000119102,History of disease (US extension),context,low,302,0
+LOINC/57169-5,Care/treatment plan note,exclude,medium,301,0
+SNOMED/306133003,Referral to nursing/allied service,action,low,298,0
+LOINC/56850-1,LOINC vital-signs/general panel header,context,low,294,0.078
+SNOMED/723620004,Status / requires-care background finding,context,low,290,0
+SNOMED/473067009,History/status finding,context,low,289,0
+LOINC/57144-8,Social history note,context,medium,288,0
+SNOMED/424928005,Current non-smoker / tobacco use status,context,low,287,0
+SNOMED/161413004,History of finding (personal history),context,medium,287,0
+SNOMED/133899007,History of disorder / past history finding,context,medium,287,0
+LOINC/34795-5,Diagnostic/report document type,exclude,low,280,0
+LOINC/77202-0,Clinical note / document section,exclude,medium,276,0
+LOINC/80563-0,Assessment/score panel element,label,low,271,0.299
+SNOMED/441509002,Record/record-keeping concept,exclude,low,258,0
+SNOMED/471300007,Pregnancy / care status finding,context,low,258,0
+LOINC/57158-8,Referral note,exclude,medium,256,0
+LOINC/78330-8,Status observation (LOINC),context,low,255,0
+LOINC/57148-9,Social/family history panel (LOINC),context,low,252,0
+LOINC/34761-7,Clinical note / summary document,exclude,medium,251,0
+SNOMED/609415007,Family history finding,context,medium,244,0
+SNOMED/161833006,History/social-history finding,context,low,235,0
+LOINC/52797-8,Document/section narrative,exclude,medium,231,0
+SNOMED/214031005,Treatment/procedure status finding,exclude,low,230,0
+SNOMED/386376007,Patient education (procedure),exclude,low,229,0
+LOINC/72170-4,Document / assessment note panel,exclude,low,219,0
+SNOMED/266894000,History/social finding,context,low,218,0
+SNOMED/305735009,Referral / under care of provider,exclude,medium,217,0
+LOINC/57155-4,Social/family history panel (LOINC),context,low,215,0
+SNOMED/23852006,Inhalation of tobacco smoke / smoking behavior,context,low,211,0
+LOINC/78700-2,Note/assessment document,exclude,low,208,0
+LOINC/52063-5,Assessment/document concept,exclude,low,208,0
+SNOMED/281099003,History/social status finding,context,low,202,0
+LOINC/57146-3,Clinical note/plan section,exclude,low,195,0
+SNOMED/420650002,Tobacco non-use / smoking status,context,low,194,0
+SNOMED/217154006,Accidental / external cause history finding,context,low,185,0
+HCPCS/G9899,HCPCS quality measure code,exclude,medium,181,0
+LOINC/34781-5,Evaluation and management note,exclude,medium,178,0
+SNOMED/292196008,Drug allergy/adverse reaction history,context,low,175,0
+SNOMED/428308007,Family history / lifestyle finding,context,low,175,0
+SNOMED/55566008,Social/lifestyle or history finding,context,low,171,0
+SNOMED/308561006,History/status finding,context,low,165,0
+SNOMED/170745003,Health education / advice given,exclude,low,159,0
+SNOMED/698362007,Care/management procedure status,exclude,low,159,0
+SNOMED/430813008,Highest level of education (SDOH),context,medium,159,0
+SNOMED/428942009,History of clinical finding (status),context,medium,154,0
+LOINC/34814-4,Note document type,exclude,medium,150,0
+SNOMED/428262008,History of clinical finding,context,high,148,0
+LOINC/34758-3,History/social or clinical note section (LOINC),context,low,147,0
+SNOMED/429699009,History of clinical finding,context,medium,144,0
+SNOMED/424410003,Drug use history / substance use finding,context,medium,142,0
+SNOMED/711149003,History/status finding,context,low,142,0
+SNOMED/129025006,Clinical finding descriptor (uncertain),context,low,140,0
+LOINC/34805-2,Discharge/clinical note,exclude,low,139,0
+SNOMED/3457005,Patient referral,exclude,medium,135,0
+LOINC/34822-7,Consultation / progress note (document),exclude,medium,134,0
+LOINC/78251-6,Note/document type,exclude,low,134,0
+SNOMED/14468000,Discharge / care-status finding,exclude,low,133,0
+SNOMED/267004000,Symptom/finding (history),context,low,131,0
+LOINC/34851-6,Clinical note / report document,exclude,medium,130,0
+SNOMED/161512007,History of disorder (history-taking),context,medium,129,0
+LOINC/89225-7,Assessment/survey item,context,low,125,0
+SNOMED/162863004,Symptom history finding (uncertain),context,low,124,0
+SNOMED/161693006,History of finding (patient-reported history),context,low,120,0
+LOINC/34103-2,History of present illness narrative (document/section),exclude,medium,119,0
+LOINC/34752-6,Discharge summary note (document),exclude,medium,119,0
+SNOMED/133906008,History/care finding,context,low,118,0
+SNOMED/717794008,At risk / status finding,context,low,118,0
+LOINC/77425-7,Social history / screening panel (LOINC),context,low,117,0
+SNOMED/449843004,US-specific documentation/status concept,context,low,116,0
+LOINC/34879-7,Clinical note/document type,exclude,medium,114,0
+LOINC/34807-8,Diagnostic/report document type,exclude,low,113,0
+SNOMED/252793002,Diagnostic procedure / test concept,exclude,low,112,0
+LOINC/55752-0,Clinical information document summary,exclude,medium,112,0
+LOINC/34798-9,Plan of care note (document type),exclude,medium,108,0
+SNOMED/161523006,History-taking finding (alcohol/tobacco/general),context,low,105,0
+LOINC/34816-9,Note document type,exclude,medium,105,0
+SNOMED/170747006,Health education / lifestyle advice finding,exclude,low,100,0
+SNOMED/416471007,Family history of clinical finding (situation),context,medium,97,0
+LOINC/8665-2,History source / history of present illness,context,low,97,0
+LOINC/60432-2,Assessment/score panel,context,low,97,0.01
+SNOMED/27808002,Family/personal history finding,context,low,96,0
+SNOMED/450891000124109,US-extension administrative finding,exclude,low,95,0
+SNOMED/225363004,Wound/skin care activity,exclude,low,95,0
+SNOMED/266992002,Family history of clinical finding,context,high,95,0
+SNOMED/703337007,Health/care status finding,context,low,95,0
+LOINC/60431-4,Note/document type,exclude,low,95,0
+LOINC/68839-0,Clinical document / note term,exclude,low,94,0
+LOINC/32624-9,Race,context,medium,94,0
+SNOMED/275937001,Family history of disorder,context,medium,93,0
+LOINC/68650-1,Survey/questionnaire item,context,low,92,0
+SNOMED/389095005,Finding-context / qualifier value,exclude,low,91,0
+LOINC/78732-5,Clinical document/section note,exclude,medium,90,0
+SNOMED/161464003,History of clinical finding (situation),context,medium,90,0
+SNOMED/105462002,Relationship / companion status finding,context,low,88,0
+CPT4/3111F,CPT II performance measure (documented finding),exclude,medium,88,0
+LOINC/90771-7,Note/document type,exclude,low,85,0
+SNOMED/73793009,Status/finding (general),context,low,84,0
+SNOMED/438553004,Assessment using a clinical scale,label,low,84,0
+LOINC/80762-8,Social determinants / screening item,context,low,83,0
+SNOMED/1201000119107,History/status disorder finding,context,low,83,0
+SNOMED/386662004,Care provision / nursing procedure,exclude,low,82,0
+SNOMED/442076002,Early satiety (finding),label,medium,82,0
+SNOMED/389093003,Finding-context / qualifier value,exclude,low,82,0
+SNOMED/33489005,Social/history status finding,context,low,79,0
+SNOMED/829991000000105,UK extension administrative/status concept,exclude,low,78,0
+SNOMED/306238000,Referral to service (care-coordination event),exclude,low,75,0
+LOINC/49586-1,Patient/social history note,context,low,74,0
+SNOMED/274913009,History/social finding,context,low,73,0
+SNOMED/116336009,Eating/feeding behavior finding,context,low,72,0
+SNOMED/65568007,Cigarette smoker (tobacco use finding),context,high,71,0
+SNOMED/103735009,Palliative/care status or finding,context,low,71,0
+LOINC/34820-1,Diagnostic/report document type,exclude,low,71,0
+SNOMED/217706007,Injury/external cause history finding,context,low,69,0
+SNOMED/47545007,Social/history status finding,context,low,69,0
+SNOMED/430792005,Functional / clinical status assessment finding,label,low,69,0
+SNOMED/1104821000000102,UK SNOMED extension finding,context,low,68,0
+SNOMED/161696003,History/social finding,context,low,68,0
+SNOMED/292045009,Drug allergy/adverse reaction history,context,low,67,0
+SNOMED/248342006,Underweight (nutritional status assessment),label,low,66,0
+SNOMED/397578001,Family history finding,context,low,66,0
+SNOMED/161548009,History-taking finding,context,low,66,0
+LOINC/89216-6,Clinical document/section note,exclude,medium,65,0
+SNOMED/267002001,Patient history finding,context,low,65,0
+SNOMED/406225007,Tobacco/smoking-related finding,context,low,63,0
+SNOMED/713242006,Status / care background finding,context,low,62,0
+SNOMED/161525004,H/O: pneumonia (history of pneumonia),context,high,61,0
+SNOMED/312850006,History of finding,context,medium,61,0
+SNOMED/321000119108,History-of / status finding (US extension),context,low,61,0
+SNOMED/737287002,Care/observation administrative concept,exclude,low,60,0
+SNOMED/160303001,Family history of disorder,context,medium,60,0
+LOINC/84152-8,Assessment/survey item,context,low,60,0
+LOINC/11526-1,Pathology study / cytology report,exclude,low,59,0.136
+SNOMED/183944003,Procedure/referral discussed or arranged,action,low,57,0
+SNOMED/429006005,Alcohol/substance-use related finding,context,low,55,0
+SNOMED/249194006,Functional/mobility status finding (likely bedbound; unconfirmed),context,high,54,1
+SNOMED/444107005,Clinical finding / assessment status,label,low,53,0
+SNOMED/183862006,Referral/administrative care procedure,exclude,low,53,0
+SNOMED/715159005,Status finding (extension),context,low,52,0
+SNOMED/736014004,Care/assessment process finding,exclude,low,52,0
+SNOMED/42340005,Personal/social history finding,context,low,51,0
+SNOMED/105463007,Social/family history finding,context,low,51,0
+LOINC/28634-4,Document/report type concept,exclude,low,51,0
+SNOMED/702636002,Screening / assessment finding (uncertain),exclude,low,50,0
+SNOMED/429254008,Procedure/care status situation,exclude,low,49,0
+SNOMED/472971004,Social-history / status finding,context,low,48,0
+SNOMED/271902005,History of gynecological disorder (situation),context,high,47,0
+SNOMED/429484003,History/status finding,context,low,47,0
+SNOMED/398196000,Status/finding,context,low,46,0
+SNOMED/266987004,History/social finding,context,low,46,0
+SNOMED/716872004,History of clinical finding (family/personal),context,low,44,0
+SNOMED/131531000119103,History of disorder finding,context,low,44,0
+SNOMED/297242006,Lifestyle/risk-factor history finding,context,low,44,0
+SNOMED/407624006,Procedure/service concept,exclude,low,43,0
+SNOMED/702686008,Immunization/exposure history situation,context,low,43,0
+SNOMED/424272000,Substance/alcohol use finding,context,low,43,0
+SNOMED/450657002,US/care status background finding,context,low,42,0
+SNOMED/161586000,History finding (161xxx 'history of'),context,medium,41,0
+SNOMED/871529001,Status finding (extension),context,low,41,0
+SNOMED/415150004,Pre-procedure / assessment finding,label,low,41,0
+LOINC/19139-5,Imaging/diagnostic study report header,exclude,low,40,0
+SNOMED/430695000,Status/observation finding,context,low,40,0
+SNOMED/429969003,History/status finding,context,low,40,0
+SNOMED/8625004,Clinical finding (uncertain),context,low,39,0
+SNOMED/713240003,History of procedure (situation),context,low,38,0
+SNOMED/415086001,Drug/alcohol use related finding,context,low,38,0
+SNOMED/414285001,Food allergy (status finding),context,medium,38,0
+SNOMED/803451000000104,UK NHS-extension SNOMED observation (unresolved; predominantly numeric),condition,high,37,0.892
+SNOMED/430705002,History/status finding,context,low,37,0
+SNOMED/183650005,Referral/care administrative finding,exclude,low,36,0
+SNOMED/183530004,Referral / administrative finding,exclude,low,36,0
+SNOMED/304253006,Lifestyle/dietary advice finding,context,low,36,0
+SNOMED/444491009,History/status finding,context,low,36,0
+SNOMED/384541000000102,UK-extension administrative concept,exclude,low,35,0
+LOINC/68629-5,Clinical note/assessment section,exclude,low,35,0
+SNOMED/217848007,Family/event-history finding,context,low,35,0
+SNOMED/429090009,Tobacco/smoking-related finding,context,low,34,0
+LOINC/57175-2,Plan of care note section (document),exclude,medium,34,0
+SNOMED/414205003,History/social finding,context,low,34,0
+SNOMED/10839421000119104,History/status finding (US extension),context,low,34,0
+SNOMED/441493008,History/status finding,context,low,33,0
+SNOMED/370540009,Smoking/lifestyle observable,context,low,33,0
+SNOMED/428913001,History of finding,context,low,32,0
+SNOMED/363893001,Finding-context value (e.g. known present),exclude,low,32,0
+SNOMED/418715001,Family/social history finding,context,low,31,0
+SNOMED/423687009,Patient education/counseling activity,exclude,low,31,0
+SNOMED/416098002,Drug allergy status finding,context,low,31,0
+SNOMED/416237000,At risk / status finding,context,low,30,0
+SNOMED/415081006,History/status finding,context,low,30,0
+SNOMED/248539004,Status/observable finding,context,low,30,0
+SNOMED/42826002,Clinical finding/symptom (history),context,low,30,0
+LOINC/58477-1,Social/clinical document item,exclude,low,30,0
+SNOMED/67231000119106,History of disorder finding,context,low,30,0
+SNOMED/225356004,Care/functional status finding,context,low,29,0
+SNOMED/7058009,Clinical finding (unresolved),context,low,29,0
+SNOMED/710817009,Assessment using scale (situation),label,low,28,0
+SNOMED/293436009,Drug allergy / adverse-reaction finding,context,low,28,0
+SNOMED/32911000,Homeless (social determinant of health),context,high,28,0
+LOINC/11303-5,Note/report document type,exclude,low,28,0
+SNOMED/171259000,Screening / health education finding,exclude,low,27,0
+SNOMED/429247002,History-of clinical finding / status,context,low,27,0
+SNOMED/266998003,Tobacco/alcohol social history finding,context,low,27,0
+SNOMED/293141009,Drug allergy / adverse reaction to substance,context,medium,26,0
+SNOMED/275564008,History of disorder / past medical history,context,medium,26,0
+SNOMED/225072003,Mood/functional-status assessment finding,context,low,26,0
+SNOMED/281691001,Procedure status / finding of context,exclude,low,25,0
+SNOMED/473066000,Social/history status finding,context,low,25,0
+SNOMED/52684005,Clinical finding (no value),label,low,25,0
+LOINC/22633-2,Note/document type,exclude,low,25,0
+SNOMED/444451006,History/status finding,context,low,24,0
+SNOMED/161414005,History taken / symptom history finding,context,low,24,0
+SNOMED/428046009,Lifestyle/risk-factor finding,context,low,24,0
+SNOMED/251843005,Clinical measurement / finding descriptor (uncertain),exclude,low,23,0
+SNOMED/117361000119104,History/status situation (US extension),context,low,23,0
+SNOMED/34043003,Social/history status finding,context,low,23,0
+SNOMED/429007001,History of / status finding,context,low,23,0
+LOINC/18771-6,Note/document type,exclude,low,23,0
+SNOMED/717795009,History/status finding,context,low,23,0
+SNOMED/186034007,History/care contact finding,context,low,22,0
+LOINC/42349-1,Reason for visit note,exclude,medium,22,0
+SNOMED/271437004,Symptom/history finding,context,low,22,0
+SNOMED/161651005,History of finding (personal history),context,medium,22,0
+SNOMED/152711000119105,History of disorder finding,context,low,22,0
+SNOMED/160417009,Social/family history finding,context,low,22,0
+SNOMED/11001921000119108,US-extension administrative concept,exclude,low,21,0
+SNOMED/288231000119101,History/status situation (US extension),context,low,21,0
+SNOMED/473068004,Social/history status finding,context,low,21,0
+LOINC/29305-0,Procedure note / document,exclude,low,20,0
+SNOMED/439960005,History/status finding,context,low,20,0
+SNOMED/473061005,History/status finding (extension),context,low,20,0
+LOINC/55279-4,History/social note section (LOINC),context,low,20,0
+SNOMED/428941002,History of clinical finding / situation,context,low,19,0
+SNOMED/444356002,Counseling/education activity,exclude,low,19,0
+SNOMED/703344003,Substance/lifestyle use finding,context,low,19,0
+SNOMED/33036003,Clinical examination finding (no value),label,low,19,0
+SNOMED/408667000,Health screening / social context finding,context,low,19,0
+SNOMED/133261000119105,History of disorder finding,context,low,19,0
+SNOMED/161415006,History-taking finding,context,low,19,0
+SNOMED/699005005,Procedure/situation concept (uncertain),exclude,low,18,0
+SNOMED/183524004,Referral/care arrangement,action,low,18,0
+SNOMED/79573009,Clinical finding,context,low,18,0
+LOINC/18751-8,Procedure/study note,exclude,low,18,0
+SNOMED/408337004,Tobacco/alcohol or social care finding,context,low,18,0
+SNOMED/105661000119103,US-specific history/status finding,context,low,18,0
+SNOMED/216318008,Adverse reaction/history finding,context,low,18,0
+SNOMED/225194008,Functional/status observation,context,low,18,0
+SNOMED/183521007,Referral / administrative procedure,exclude,low,17,0
+SNOMED/703345002,Care / health status finding,context,low,17,0
+SNOMED/305649007,Admission/transfer-of-care procedure,exclude,low,17,0
+SNOMED/217083007,Accident/injury history finding,context,low,17,0
+SNOMED/473064002,General clinical state finding (record artifact),exclude,low,16,0
+SNOMED/170746002,Health screening/follow-up administration,exclude,low,16,0
+SNOMED/217631001,Injury/event history finding,context,low,16,0
+LOINC/72486-4,Social/behavioral questionnaire item,context,low,16,0
+SNOMED/266907002,Tobacco/social history finding,context,low,16,0
+SNOMED/444507004,History/status finding,context,low,16,0
+SNOMED/699373005,Social/history status finding,context,low,15,0
+SNOMED/88611000119100,US extension disorder/status finding,label,low,15,0
+SNOMED/160347007,History/social finding (160xxx),context,medium,15,0
+SNOMED/134561000119109,History/status finding (US extension),context,low,15,0
+SNOMED/183519002,Referral/administrative finding,exclude,low,15,0
+SNOMED/267023007,GI / abdominal symptom history finding,context,low,14,0
+SNOMED/275104002,History of presenting complaint (finding),context,low,14,0
+SNOMED/71781005,Social/history finding,context,low,14,0
+SNOMED/442728009,Status / assessment finding,label,low,14,0
+SNOMED/700102000,History/status finding,context,low,14,0
+SNOMED/90171000119101,History/status finding (US extension),context,low,14,0
+SNOMED/125211000119106,History-of / status finding (US extension),context,low,14,0
+SNOMED/217082002,Accident/injury circumstance finding,context,low,14,0
+SNOMED/1251000119106,US-specific status/history finding,context,low,14,0
+SNOMED/15936341000119106,History of disorder finding,context,low,14,0
+SNOMED/162572001,History-of-symptom finding,context,low,14,0
+SNOMED/472967002,General clinical state finding (record artifact),exclude,low,13,0
+SNOMED/217697000,Injury/accident external-cause finding,context,low,13,0
+SNOMED/160313009,Family/social-history finding,context,low,13,0
+SNOMED/75148009,History/lifestyle finding,context,low,13,0
+SNOMED/257733005,Qualifier/value concept,exclude,low,13,0
+LOINC/75325-1,Clinical document/section note,exclude,medium,12,0
+SNOMED/139461000119109,History/status situation (US extension),context,low,12,0
+SNOMED/216319000,Accident/injury or social history finding,context,low,12,0
+SNOMED/86874001,Clinical finding (no value),label,low,12,0
+SNOMED/129834002,Observable / functional finding,label,low,12,0
+SNOMED/74506000,Clinical finding,context,low,12,0
+HCPCS/G8427,HCPCS quality measure code (medications documented),exclude,medium,12,0
+SNOMED/243818000,Care/feeding or status finding,context,low,12,0
+SNOMED/274930006,History/finding (general),context,low,12,0
+SNOMED/310252000,Care/administrative status finding,exclude,low,12,0
+SNOMED/702739003,Education/counseling or assessment finding,exclude,low,12,0
+SNOMED/281666001,Family history of disorder,context,low,12,0
+SNOMED/591000119102,US-specific history/status finding,context,low,12,0
+SNOMED/274540003,Family/social history finding,context,low,12,0
+SNOMED/293417004,Drug allergy/history finding,context,low,12,0
+SNOMED/1431000119101,History/status finding (US extension),context,low,12,0
+SNOMED/293032001,Drug/substance allergy finding,context,low,12,0
+SNOMED/430703009,Situation / status finding,context,low,11,0
+LOINC/77403-4,Clinical document/note section,exclude,low,11,0
+SNOMED/217701002,Accident/injury history finding,context,low,11,0
+SNOMED/412768003,History of / family history finding,context,low,11,0
+SNOMED/78164000,Clinical finding (uncertain),context,low,10,0
+SNOMED/218218000,Injury/external cause finding,context,low,10,0
+SNOMED/410385005,Care/education process finding,exclude,low,10,0
+LOINC/18752-6,Note/document type,exclude,low,10,0
+SNOMED/306201000,Referral/discharge administrative finding,exclude,low,10,0
+SNOMED/427487000,History/status finding,context,low,10,0
+SNOMED/66466001,Personal/social history finding,context,low,10,0
+LOINC/33716-2,Note/document type,exclude,low,10,0
+SNOMED/442535004,History/status finding,context,low,10,0
+SNOMED/429409005,History of procedure / situation,context,low,9,0
+SNOMED/160932005,Social/occupation history finding,context,low,9,0
+SNOMED/214640008,History/status finding,context,low,9,0
+SNOMED/183523005,Referral / care arrangement (administrative),exclude,low,9,0
+SNOMED/82313006,Clinical finding (no value),label,low,9,0
+SNOMED/45145000,Clinical finding,context,low,9,0
+SNOMED/699015004,History/education finding,context,low,9,0
+SNOMED/20902002,Status/finding (general),context,low,9,0
+SNOMED/430954001,Status finding (extension),context,low,9,0
+LOINC/78567-5,Social/functional history panel (LOINC),context,low,9,0
+LOINC/47048-4,History note section (LOINC),context,low,9,0
+SNOMED/86591008,Lifestyle/behavior finding,context,low,9,0
+SNOMED/242373001,History/exposure finding,context,low,9,0
+LOINC/75608-0,Assessment/survey item,context,low,9,0
+SNOMED/17173007,Clinical finding (uncertain),context,low,8,0
+SNOMED/418399005,Exposure/contact event finding,context,low,8,0
+SNOMED/161472001,History of clinical finding,context,low,8,0
+SNOMED/17886000,Clinical / examination finding (no value),label,low,8,0
+SNOMED/129231000119103,US extension finding,context,low,8,0
+SNOMED/419914000,Care/status observable finding,context,low,8,0
+SNOMED/275134007,Family history finding,context,low,8,0
+SNOMED/428747007,Tobacco/smoking status finding,context,low,8,0.125
+LOINC/11506-3,Provider-unspecified note / document,exclude,medium,7,0
+SNOMED/218016007,Injury/external cause finding,context,low,7,0
+SNOMED/310249008,Care/status finding,context,low,7,0
+SNOMED/83468000,Clinical finding (no value),label,low,7,0
+SNOMED/76799001,Clinical finding,context,low,7,0
+SNOMED/183518005,Referral/care administrative finding,exclude,low,7,0
+SNOMED/105455006,Lifestyle/social finding,context,low,7,0
+SNOMED/183543004,Admission/referral administrative finding,exclude,low,7,0
+SNOMED/243826008,Care/process finding,exclude,low,7,0
+SNOMED/214344005,Injury/circumstance history finding,context,low,7,0
+HCPCS/G0179,Physician recertification for home health care,exclude,high,7,0
+SNOMED/214227009,History/adverse reaction finding,context,low,7,0
+SNOMED/428535004,History of finding,context,low,7,0
+SNOMED/242408008,Exposure/environmental history finding,context,low,7,0
+SNOMED/161635002,History/social finding,context,low,6,0
+SNOMED/71893005,Clinical finding (uncertain),context,low,6,0
+SNOMED/225360001,Nursing/wound care activity,exclude,low,6,0
+SNOMED/443381000124105,Status/situation finding (US extension),context,low,6,0
+SNOMED/183520008,Referral / administrative procedure,exclude,low,6,0
+SNOMED/297186008,Social/lifestyle history finding,context,low,6,0
+SNOMED/105448009,Family/social history or concern finding,context,low,6,0
+SNOMED/160324006,Social/family history finding,context,low,6,0
+SNOMED/408807004,History/care finding,context,low,6,0
+SNOMED/711004004,History/status finding,context,low,6,0
+SNOMED/160909006,Occupation / employment history finding,context,medium,6,0
+SNOMED/67313008,Status/finding (general),context,low,6,0
+SNOMED/218034006,History/event finding,context,low,6,0
+SNOMED/446994009,Care/finding observable concept,context,low,6,0
+SNOMED/737286006,Status/situation finding,context,low,6,0
+SNOMED/275554004,Family history finding,context,low,6,0
+SNOMED/430542006,History/status finding,context,low,6,0
+LOINC/49560-6,Clinical document/section note,exclude,medium,5,0
+SNOMED/48499001,Clinical finding (uncertain),context,low,5,0
+SNOMED/297239000,Family/social history finding,context,low,5,0
+CPT4/99000,Specimen handling/transfer (CPT),exclude,high,5,0
+SNOMED/160389004,Social/family history finding,context,low,5,0
+LOINC/75238-6,Survey/assessment item,context,low,5,0
+SNOMED/6300007,Clinical finding (no value),label,low,5,0
+SNOMED/68971000119104,US extension status/disorder finding,label,low,5,0
+SNOMED/269691005,History/social finding (269xxx),context,medium,5,0
+SNOMED/735933002,History/status finding,context,low,5,0
+SNOMED/292954005,Drug/substance history finding,context,low,5,0
+SNOMED/242413007,Injury/accident circumstance finding,context,low,5,0
+SNOMED/160475008,Social/family history finding,context,low,5,0
+LOINC/84095-9,History/assessment panel (LOINC),context,low,5,0
+SNOMED/275904003,Social/family history finding,context,low,5,0
+SNOMED/218190002,Injury/external cause circumstance,context,low,5,0
+SNOMED/216422004,Accident/injury circumstance finding,context,low,5,0
+SNOMED/424525001,Social/lifestyle status finding,context,low,5,0
+SNOMED/292092008,Allergy/history finding,context,low,5,0
+SNOMED/302768007,History/status finding,context,low,5,0
+SNOMED/161554005,History-taking finding,context,low,5,0
+SNOMED/709313000,Status/functional finding,context,low,5,0
+SNOMED/103695000,Specimen / laboratory concept,exclude,low,4,0
+SNOMED/292920009,Drug allergy / adverse reaction to drug,context,medium,4,0
+SNOMED/33711000119109,US-extension administrative concept,exclude,low,4,0
+SNOMED/11403006,Poverty (social/economic finding),context,medium,4,0
+SNOMED/609425002,History of condition (situation),context,low,4,0
+LOINC/42784-9,Clinical document / note type,exclude,low,4,0
+SNOMED/302981008,History/status finding,context,low,4,0
+SNOMED/698546002,Care status / surveillance finding,context,low,4,0
+SNOMED/762450006,Status / care finding,context,low,4,0
+SNOMED/105471006,History/social finding,context,low,4,0
+SNOMED/266935003,History/social finding (266xxx),context,medium,4,0
+SNOMED/698551008,Care/status finding (extension),context,low,4,0
+SNOMED/170545001,Health education/monitoring finding,exclude,low,4,0
+SNOMED/160316001,Family history / social finding,context,low,4,0
+SNOMED/91935009,Allergy to substance / history finding,context,low,4,0
+SNOMED/214403005,Injury/circumstance finding,context,low,4,0
+LOINC/26441-6,Hematology/lab study report header,exclude,low,4,0
+HCPCS/G0180,Physician certification home health plan of care,exclude,high,4,0
+SNOMED/310305009,Care/status finding,context,low,4,0
+SNOMED/169605007,History/pregnancy or status finding,context,low,4,0
+SNOMED/217158009,Event/injury history finding,context,low,4,0
+SNOMED/419199007,Allergy/sensitivity status finding,context,low,4,0
+SNOMED/217719006,Event/injury history finding,context,low,4,0
+LOINC/19066-0,Clinical document/section note,exclude,medium,3,0
+SNOMED/408672009,Care/service provision concept,exclude,low,3,0
+LOINC/34896-1,Clinical document/section note,exclude,medium,3,0
+SNOMED/292314001,Drug allergy / adverse reaction to drug,context,medium,3,0
+SNOMED/73438004,Occupation/social finding,context,low,3,0
+SNOMED/90619006,Clinical finding (unverified),label,low,3,0
+SNOMED/216339001,Accident/injury external-cause finding,context,low,3,0
+SNOMED/217905000,Injury/external cause finding,context,low,3,0
+SNOMED/302979006,Functional/status finding,context,low,3,0
+SNOMED/10982181000119101,Social/status history finding,context,low,3,0
+SNOMED/428078001,Smoking/tobacco status finding,context,low,3,0
+SNOMED/292799005,Drug allergy / adverse-reaction finding,context,low,3,0
+SNOMED/161466001,History of clinical finding,context,low,3,0
+SNOMED/161763005,Social/personal history finding,context,low,3,0
+SNOMED/86265008,Clinical finding (no value),label,low,3,0
+SNOMED/170539009,Primary-care history/follow-up finding,context,low,3,0
+LOINC/18729-4,Document / consultation note,exclude,low,3,0
+SNOMED/219178006,Injury / external cause history finding,context,low,3,0
+SNOMED/160346003,History/social finding (160xxx),context,medium,3,0
+LOINC/11781-2,Note/document type,exclude,low,3,0
+SNOMED/161671001,History finding (161xxx 'history of'),context,medium,3,0
+SNOMED/266904009,History/social finding (266xxx),context,medium,3,0
+SNOMED/77176002,Cigarette smoker (finding),context,high,3,0
+SNOMED/12065009,Status/finding (general),context,low,3,0
+LOINC/29300-1,Procedure/findings note,exclude,low,3,0
+SNOMED/169940006,History/screening finding,context,low,3,0
+SNOMED/88289009,Clinical finding (history),context,low,3,0
+SNOMED/169588002,History/screening finding,context,low,3,0
+SNOMED/275526006,History/event finding,context,low,3,0
+SNOMED/152861000119104,History-of / status finding (US extension),context,low,3,0
+LOINC/49062-3,Document/note section item,exclude,low,3,0
+SNOMED/161436008,History of finding (personal history),context,medium,3,0
+CPT4/99080,Special reports/forms (administrative),exclude,high,3,0
+SNOMED/160292002,Family/social history finding,context,medium,3,0
+SNOMED/269662007,History/social finding,context,low,3,0
+LOINC/19151-0,Note/document type,exclude,low,3,0
+SNOMED/242693000,Exposure/history finding,context,low,3,0
+SNOMED/217849004,History/injury circumstance finding,context,low,3,0
+SNOMED/1211000119105,History/status finding (US extension),context,low,3,0
+SNOMED/90351000119108,History of disease (US extension),context,low,3,0
+LOINC/56849-3,Document/assessment concept,exclude,low,3,0
+SNOMED/105470007,Social/situation finding,context,low,3,0
+SNOMED/424213003,Situation / history finding,context,low,2,0
+SNOMED/300916003,Tobacco/lifestyle finding (uncertain),context,low,2,0
+SNOMED/217897003,Accident / external-cause event finding,exclude,low,2,0
+SNOMED/293161000000103,UK-extension administrative concept,exclude,low,2,0
+SNOMED/214206004,Injury / external-cause event finding,exclude,low,2,0
+SNOMED/217900005,Injury/external cause finding,context,low,2,0
+SNOMED/309535002,Care/referral arrangement,action,low,2,0
+LOINC/18723-7,Clinical document/report section,exclude,low,2,0
+SNOMED/215189007,Injury/external cause finding,context,low,2,0
+SNOMED/293492009,Drug allergy/adverse reaction history,context,low,2,0
+LOINC/11502-2,Laboratory report (document type),exclude,medium,2,0
+SNOMED/293331003,Drug allergy / adverse-reaction finding,context,low,2,0
+SNOMED/306207001,Referral / care-process concept,exclude,low,2,0
+SNOMED/419885006,Drug allergy / adverse-reaction finding,context,low,2,0
+SNOMED/217161005,Accident/injury history finding,context,low,2,0
+SNOMED/428934008,History / status finding,context,low,2,0
+SNOMED/214414008,Injury / external cause history finding,context,low,2,0
+LOINC/74148-8,Document / assessment note,exclude,low,2,0
+SNOMED/73761000119105,US extension disorder/status finding,label,low,2,0
+SNOMED/473059001,Status / situation finding,context,low,2,0
+SNOMED/313215004,Care / disposition status finding,context,low,2,0
+SNOMED/429047008,History/status finding,context,low,2,0
+LOINC/18767-4,Note/document type,exclude,low,2,0
+SNOMED/292800009,Drug/substance allergy-reaction finding,label,low,2,0
+SNOMED/365500004,Finding of background status,context,low,2,0
+SNOMED/448152000,Status/history finding,context,low,2,0
+SNOMED/214288001,History/procedure finding,context,low,2,0
+SNOMED/293453002,Drug allergy/adverse reaction history,context,low,2,0
+CPT4/93793,Anticoagulant management,exclude,medium,2,0
+SNOMED/711454001,Status finding (extension),context,low,2,0
+SNOMED/428534000,History/status finding,context,low,2,0
+SNOMED/292044008,Drug/substance reaction history finding,context,low,2,0
+SNOMED/93871000119101,History/status finding (US extension),context,low,2,0
+SNOMED/242374007,Injury/event history finding,context,low,2,0
+SNOMED/292671009,Drug allergy/adverse reaction history,context,low,2,0
+SNOMED/35425004,Clinical finding (history),context,low,2,0
+SNOMED/6497000,Clinical finding (history),context,low,2,0
+SNOMED/96271000119109,History-of / status finding (US extension),context,low,2,0
+LOINC/45353-0,History/assessment panel (LOINC),context,low,2,0
+SNOMED/16468541000119105,US-specific history/status finding,context,low,2,0
+SNOMED/702743004,Care/observation concept,context,low,2,0
+SNOMED/428375006,Lifestyle/risk-factor finding,context,low,2,0
+SNOMED/216312009,Accident/injury circumstance finding,context,low,2,0
+SNOMED/218035007,Injury/external cause circumstance,context,low,2,0
+SNOMED/428323002,History of finding,context,low,2,0
+SNOMED/91937001,Allergy status / no known allergy,context,low,2,0
+SNOMED/217835008,History/circumstance finding,context,low,2,0
+SNOMED/292847000,Allergy/history finding,context,low,2,0
+SNOMED/293462000,Drug allergy/history finding,context,low,2,0
+SNOMED/133621000119103,History/status finding (US extension),context,low,2,0
+LOINC/80994-7,Survey/assessment item,context,low,2,0
+SNOMED/218058005,Event/complication history finding,context,low,2,0
+SNOMED/160279000,Social/family history finding,context,low,2,0
+SNOMED/293495006,Drug allergy/sensitivity finding,context,low,2,0
+SNOMED/733423003,Situation / status finding,context,low,1,0
+SNOMED/314550003,History of clinical finding / situation,context,low,1,0
+SNOMED/444557007,Situation / assessment finding,context,low,1,0
+SNOMED/429993008,History of procedure / situation,context,low,1,0
+SNOMED/292275009,Drug allergy / adverse reaction to drug,context,medium,1,0
+SNOMED/417928002,Allergy / propensity status finding,context,medium,1,0
+SNOMED/78427001,Clinical finding (uncertain),context,low,1,0
+SNOMED/214435005,Injury / external-cause event finding,exclude,low,1,0
+LOINC/89993-0,Clinical document/section note,exclude,medium,1,0
+SNOMED/430882007,Situation / status finding,context,low,1,0
+SNOMED/161665007,History of clinical finding,context,low,1,0
+SNOMED/443913008,Situation / status finding,context,low,1,0
+SNOMED/265642006,Procedure concept,exclude,low,1,0
+SNOMED/713234005,Situation / status finding,context,low,1,0
+SNOMED/328941000119101,Status/situation finding (US extension),context,low,1,0
+LOINC/78932-1,Clinical note/section,exclude,low,1,0
+SNOMED/440281000124107,Status/situation finding (US extension),context,low,1,0
+SNOMED/443454007,Status/situation finding (US extension),context,low,1,0
+SNOMED/443371000124107,Status/situation finding (US extension),context,low,1,0
+SNOMED/21471008,Clinical finding (unverified),label,low,1,0
+SNOMED/425980006,History/status situation,context,low,1,0
+SNOMED/708129006,Care/assessment situation,exclude,low,1,0
+SNOMED/473058009,Family/social history finding,context,low,1,0
+SNOMED/15355001,Clinical finding (unverified),label,low,1,0
+SNOMED/292386009,Drug/substance allergy history,context,low,1,0
+SNOMED/218081007,Injury/external cause finding,context,low,1,0
+SNOMED/365458002,Finding of education/occupation (social history),context,medium,1,0
+HCPCS/G0402,Initial preventive physical exam (Welcome to Medicare visit),exclude,high,1,0
+SNOMED/215125004,History/status finding,context,low,1,0
+SNOMED/451851000124109,Social/status finding,context,low,1,0
+SNOMED/35468003,History/status finding,context,low,1,0
+LOINC/19005-8,Survey/imaging observation item,context,low,1,0
+SNOMED/300648001,History/status finding,context,low,1,0
+SNOMED/108305003,Care/procedure-status finding,context,low,1,0
+SNOMED/83208000,History/status finding,context,low,1,0
+SNOMED/292994007,Drug allergy / adverse-reaction finding,context,low,1,0
+SNOMED/429410000,Social/status finding,context,low,1,0
+SNOMED/47517001,History/status finding,context,low,1,0
+SNOMED/406192005,Tobacco/smoking-related finding,context,low,1,0
+SNOMED/15929301000119104,Social/status finding,context,low,1,0
+SNOMED/426772002,Social/status finding,context,low,1,0
+SNOMED/428882003,Smoking/tobacco status finding,context,low,1,0
+SNOMED/275528007,History-taking finding,context,low,1,0
+SNOMED/214179001,Injury / external cause history,context,low,1,0
+SNOMED/134461000119108,US extension status/disorder finding,label,low,1,0
+SNOMED/293047005,Drug allergy / intolerance status finding,context,medium,1,0
+SNOMED/216427005,Injury / external cause situation,context,low,1,0
+SNOMED/1311000119102,US extension status/disorder finding,label,low,1,0
+SNOMED/84478008,Clinical finding (no value),label,low,1,0
+SNOMED/10987961000119105,US extension status/disorder finding,label,low,1,0
+SNOMED/161508001,History of disorder finding,context,medium,1,0
+SNOMED/216323008,Injury / external cause situation,context,low,1,0
+LOINC/60570-9,Document / note type,exclude,low,1,0
+SNOMED/218196008,Injury / external cause situation,context,low,1,0
+SNOMED/218791008,Injury / external cause situation,context,low,1,0
+SNOMED/441576005,Status / situation finding,context,low,1,0
+SNOMED/428305005,History/status finding,context,low,1,0
+SNOMED/214267005,History/procedure finding,context,low,1,0
+SNOMED/218130004,History/status finding,context,low,1,0
+SNOMED/425022003,History/status finding,context,low,1,0
+SNOMED/429333003,History/status finding,context,low,1,0
+SNOMED/84096006,Clinical finding,context,low,1,0
+SNOMED/217896007,Accident/history event finding,context,low,1,0
+SNOMED/160381001,History/social finding (160xxx),context,medium,1,0
+SNOMED/269711000,History/social finding (269xxx),context,medium,1,0
+SNOMED/418060005,History/status finding,context,low,1,0
+SNOMED/161511000,History finding (161xxx 'history of'),context,medium,1,0
+SNOMED/242397005,History/cause finding,context,low,1,0
+SNOMED/302980009,Clinical finding,context,low,1,0
+SNOMED/170737008,History/care plan finding (170xxx),context,low,1,0
+SNOMED/242535001,Injury/circumstance finding,context,low,1,0
+SNOMED/225364005,Care/nursing status finding,context,low,1,0
+HCPCS/T1023,Program intake/eligibility screening,exclude,medium,1,0
+SNOMED/782162007,Status finding (extension),context,low,1,0
+SNOMED/218101006,Injury/external cause finding,context,low,1,0
+SNOMED/293096000,Drug reaction/allergy history finding,context,low,1,0
+SNOMED/242190003,Injury/circumstance finding,context,low,1,0
+SNOMED/134671000119104,History/status finding (US extension),context,low,1,0
+SNOMED/293515005,Drug reaction/allergy history finding,context,low,1,0
+CPT4/99002,Handling/conveyance of specimen,exclude,high,1,0
+SNOMED/217698005,Injury/accident circumstance finding,context,low,1,0
+SNOMED/430080003,Status finding (extension),context,low,1,0
+SNOMED/395669003,Care/service administrative finding,exclude,low,1,0
+SNOMED/293218006,Drug reaction/allergy history finding,context,low,1,0
+SNOMED/444453009,History-of clinical finding / status,context,low,1,0
+SNOMED/266966009,Social/family history finding,context,low,1,0
+SNOMED/284031001,History/event finding,context,low,1,0
+SNOMED/160406008,Social/family history finding,context,low,1,0
+SNOMED/269716005,History/event finding,context,low,1,0
+SNOMED/274215009,Symptom/history finding,context,low,1,0
+HCPCS/G0108,"Diabetes outpatient self-management training, individual",action,medium,1,0
+SNOMED/242380004,Injury/event history finding,context,low,1,0
+SNOMED/266888008,Social/family history finding,context,low,1,0
+LOINC/92236-9,Social determinants / screening panel (LOINC),context,low,1,0
+SNOMED/219218005,Injury/event history finding,context,low,1,0
+SNOMED/703347005,Assessment/care process finding,exclude,low,1,0
+SNOMED/122866006,Specimen/procedure-related finding,exclude,low,1,0
+SNOMED/422526001,Education/counseling or social finding,exclude,low,1,0
+SNOMED/293500009,Drug/substance interaction/allergy circumstance,context,low,1,0
+SNOMED/714151003,Personal/social history finding,context,low,1,0
+SNOMED/413492003,Allergy/history status finding,context,low,1,0
+SNOMED/429124005,History/status finding,context,low,1,0
+SNOMED/214278002,Injury/circumstance finding,context,low,1,0
+SNOMED/270428008,Family/personal history finding,context,low,1,0
+SNOMED/293206002,Drug/substance circumstance finding,context,low,1,0
+LOINC/28629-4,Pathology/study report header,exclude,low,1,0
+SNOMED/242490006,Injury/external cause circumstance,context,low,1,0
+SNOMED/399211009,History of procedure/finding,context,low,1,0
+SNOMED/24599003,Personal/social history finding,context,low,1,0
+SNOMED/216959006,Accident/injury circumstance finding,context,low,1,0
+SNOMED/57701003,Lifestyle/behavior finding,context,low,1,0
+SNOMED/302978003,Functional/social status finding,context,low,1,0
+SNOMED/138141000119108,History of disorder finding,context,low,1,0
+SNOMED/123351000119101,History of disorder finding,context,low,1,0
+SNOMED/80541000119104,History of disorder finding,context,low,1,0
+SNOMED/1078631000119102,History of disorder finding,context,low,1,0
+SNOMED/429219001,History/status finding,context,low,1,0
+SNOMED/213770003,Procedure complication/history finding,context,low,1,0
+SNOMED/1231000119100,History of disorder finding,context,low,1,0
+SNOMED/161572004,History of disorder (history-taking),context,low,1,0
+SNOMED/269723006,History/social finding,context,low,1,0
+SNOMED/698450007,Status/care finding,context,low,1,0
+SNOMED/25136009,History/status finding,context,low,1,0
+SNOMED/219036002,Injury circumstance/history finding,context,low,1,0
+SNOMED/183544005,Care/status finding,context,low,1,0
+SNOMED/125141000119102,History of disorder finding,context,low,1,0
+SNOMED/387727008,Substance/product concept (unresolved),context,low,1,0
+SNOMED/218071008,Event/complication history finding,context,low,1,0
+SNOMED/419912001,Allergy/sensitivity status finding,context,low,1,0
+SNOMED/399261000,History/procedure-history finding,context,low,1,0
+SNOMED/242410005,Exposure/environmental history finding,context,low,1,0
+SNOMED/242681009,Exposure/environmental history finding,context,low,1,0
+SNOMED/29200001000004107,Extension finding/status concept,context,low,1,0
+SNOMED/419887003,Allergy/sensitivity status finding,context,low,1,0
+SNOMED/216412005,Event/accident history finding,context,low,1,0
+SNOMED/242686004,Exposure/environmental history finding,context,low,1,0
+SNOMED/866260004,Status/history finding (recent extension),context,low,1,0
+SNOMED/293177002,Drug allergy/sensitivity finding,context,low,1,0
+SNOMED/242605002,Exposure/environmental history finding,context,low,1,0
+SNOMED/292040004,Drug allergy/sensitivity finding,context,low,1,0

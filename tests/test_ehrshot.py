@@ -154,6 +154,45 @@ def test_measurement_is_not_flagged_provisional():
     assert (e.extra or {}).get("obs_provisional") is None
 
 
+def test_vetted_inference_observation_is_promoted_to_label():
+    """Vetted: a clinician-inference observation (postoperative diagnosis,
+    adverse drug reaction) is valueless — value-presence would EXCLUDE it, but it
+    is a real inference and must be a LABEL (workflow auto-apply override)."""
+    for code in ("LOINC/29742-4", "SNOMED/62014003"):
+        rows = _rows([
+            {"patient_id": 7, "start": "2020-01-01 08:30", "code": code,
+             "value": "", "unit": "", "visit_id": 1, "omop_table": "observation"},
+        ])
+        out = build_ehrshot_stream(rows, patient_id=7)
+        assert len(out) == 1 and out[0].role is Role.LABEL, code
+        assert (out[0].extra or {}).get("obs_provisional") is None  # vetted, not provisional
+
+
+def test_numeric_social_history_observation_is_not_a_condition():
+    """Vetted fix: a NUMERIC smoking-history concept (cigarettes/day, smoking
+    duration) carries a value but is social-history CONTEXT, not biology — the
+    value-presence rule wrongly routed it to condition. Until a `context` role
+    exists it is excluded via override, not mislabeled as a predicted condition."""
+    for code in ("LOINC/8663-7", "LOINC/67741-9"):
+        rows = _rows([
+            {"patient_id": 7, "start": "2020-01-01 08:30", "code": code,
+             "value": "1.0", "unit": "", "visit_id": 1, "omop_table": "observation"},
+        ])
+        assert build_ehrshot_stream(rows, patient_id=7) == [], code
+
+
+def test_genuine_vital_observation_still_condition():
+    """Guard: the real vitals (SpO2, body temperature) are untouched by the
+    overrides and remain condition."""
+    for code in ("LOINC/LP21258-6", "LOINC/8327-9"):
+        rows = _rows([
+            {"patient_id": 7, "start": "2020-01-01 08:30", "code": code,
+             "value": "98.0", "unit": "%", "visit_id": 1, "omop_table": "observation"},
+        ])
+        out = build_ehrshot_stream(rows, patient_id=7)
+        assert len(out) == 1 and out[0].role is Role.CONDITION, code
+
+
 def test_curated_observation_override_wins_even_when_valueless():
     """A clinician-curated override routes a concept to its role (and clears the
     provisional flag) even with no value — the mechanism the vetted concept map

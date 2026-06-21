@@ -49,12 +49,26 @@ _OMOP_EXCLUDE: frozenset[str] = frozenset(
 )
 
 # Curated concept -> role overrides for the `observation` domain, keyed by the
-# full 'VOCAB/concept_id' string. EMPTY until the actual EHRSHOT observation
-# concepts are enumerated empirically (vocabulary metadata, needs licensed data) —
-# e.g. family-history / social / administrative concepts should NOT be tagged as
-# the patient's biological condition (the exact F-1 trap). Filling this is the
-# empirical next step; the mechanism is ready and tested.
-_OBSERVATION_OVERRIDES: dict[str, Role] = {}
+# full 'VOCAB/concept_id' string. A value of None means "force EXCLUDE". These
+# are the vetted corrections from the full-data concept classification (803
+# concepts; see ehrshot_observation_classified.csv) — fixes the cases the blunt
+# value-presence rule gets wrong:
+#   - clinician inferences with no numeric value -> LABEL (value-presence would
+#     wrongly exclude them);
+#   - numeric SOCIAL-HISTORY concepts -> EXCLUDE (value-presence would wrongly
+#     tag a smoking pack/day count as a predicted biological condition).
+# Only HIGH-confidence, current-schema-expressible calls are encoded here; the
+# 545 `context` concepts await the proposed `context` role (see FINDINGS).
+_OBSERVATION_OVERRIDES: dict[str, Role | None] = {
+    # clinician inferences (valueless) -> label, not dropped
+    "LOINC/29742-4": Role.LABEL,    # Postoperative diagnosis (recorded inference)
+    "SNOMED/62014003": Role.LABEL,  # Adverse reaction to drug (causal attribution)
+    # numeric but social-history / functional status -> exclude (NOT a measured
+    # biological condition); recover under a future `context` role
+    "LOINC/8663-7": None,           # Cigarettes smoked current (pack/day)
+    "LOINC/67741-9": None,          # Smoking tobacco use duration
+    "SNOMED/249194006": None,       # Functional / mobility status finding
+}
 
 
 def _route_observation(code: object, value_num: float | None = None) -> Role | None:

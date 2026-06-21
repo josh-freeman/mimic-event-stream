@@ -148,9 +148,28 @@ condition (flagged `obs_provisional`); valueless → excluded. A curated
 `_OBSERVATION_OVERRIDES` map can promote specific concepts. Concept summary:
 `stream_builder/ehrshot_observation_candidates.csv` (803 rows; aggregate codes +
 counts + numeric% only). Tests: `tests/test_ehrshot.py` (numeric→condition,
-valueless→excluded, override wins). ⚠ This drops social-history context
-(smoking/alcohol) a longitudinal model wants — candidate for a future `context`
-role (ties to Q2).
+valueless→excluded, override wins).
+
+**EHRSHOT-1b — full concept vetting (803/803) + vetted overrides.** A multi-agent
+pass resolved names and classified every observation concept (double-verified the
+6 numeric ones). Roles: **5 condition, 6 action, 35 label, 212 exclude, 545
+context** (full named table: `ehrshot_observation_classified.csv`). It corrected
+two blind spots of the pure value-presence rule, now encoded in
+`_OBSERVATION_OVERRIDES`:
+- **numeric ≠ measurement:** `LOINC/8663-7` (cigarettes/day) and `LOINC/67741-9`
+  (smoking duration) carry numbers but are **social history**, not biology — the
+  rule wrongly routed them to condition; now **excluded** (recover under a
+  `context` role). Also `SNOMED/249194006` (functional status).
+- **valueless ≠ worthless:** `LOINC/29742-4` (postoperative diagnosis) and
+  `SNOMED/62014003` (adverse drug reaction) are clinician **inferences** the rule
+  wrongly excluded; now **label**.
+The 1.13M-row mystery concept resolved to **SpO2** (`LOINC/LP21258-6`), and
+`8327-9` to **body temperature** — both genuine vitals, correctly condition.
+⚠ **The big finding: 545 concepts (~1.26M rows) are `context`** (social/family/
+"history of"/functional status) — a longitudinal model wants these EARLY, but the
+3-role schema can't express them so they are currently excluded. This is the
+concrete case for adding a **`context` role** (ties to Q2); the classified CSV is
+the vetting input.
 
 ---
 

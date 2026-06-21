@@ -257,19 +257,29 @@ longitudinal?"* — the same question the self-audit raised.
   SNOMED, drug→RxNorm) so a single model spans MIMIC + EHRSHOT + future sources.
   Substantial ETL; first tractable slice = the demo's lab itemids → LOINC. Not yet
   built.
-- **EHRSHOT `observation` routing — DONE empirically.** Scanned the full EHRSHOT
-  data (~2.97M observation rows): only **6 of 803** observation concepts carry a
-  numeric value; the other **797** are bare coded findings/status (tobacco & alcohol
-  social history, "history of …"). So `_route_observation` routes by
-  **value-presence** — the F-1 analogue of `d_items.param_type`: numeric → condition
-  (flagged `obs_provisional`), **valueless → excluded** (not mislabeled as biology).
-  Concept-level summary committed as `ehrshot_observation_candidates.csv` (803 rows,
-  aggregate); a curated `_OBSERVATION_OVERRIDES` map can promote specific concepts.
-  ⚠ **Caveat (ties to Q2 + the longitudinal goal):** this currently *drops*
-  social-history context (smoking, alcohol) that a longitudinal model would value —
-  the right home is a future `context` role, which the candidates CSV feeds.
+- **EHRSHOT `observation` routing — DONE + fully vetted.** Two stages: (1) a
+  full-data scan found only **6 of 803** observation concepts carry a numeric value,
+  so `_route_observation` routes by **value-presence** (the F-1 analogue of
+  `param_type`): numeric → condition, valueless → excluded. (2) A multi-agent pass
+  then resolved names and classified all **803/803** concepts (double-verifying the
+  6 numeric), yielding **5 condition · 6 action · 35 label · 212 exclude · 545
+  context** (`ehrshot_observation_classified.csv`). That corrected two blind spots
+  of the blunt rule, now in `_OBSERVATION_OVERRIDES`: numeric **smoking history**
+  (`8663-7`/`67741-9`) is *not* a measurement → excluded (was wrongly condition);
+  valueless **inferences** (postop diagnosis `29742-4`, adverse drug reaction
+  `62014003`) → label (were wrongly dropped). The 1.13M-row mystery concept resolved
+  to **SpO2**; `8327-9` to **body temperature** — both correctly condition.
 
 ### Still open for Hao + clinicians
+- **NEW — add a `context` role? (strong evidence, was Q2).** Vetting EHRSHOT's
+  `observation` domain surfaced **545 concepts / ~1.26M rows** that are durable
+  patient **background** — social history (tobacco, alcohol), family history,
+  "history of …", functional status. These are neither measured biology
+  (condition), intervention (action), nor inference (label); the 3-role schema
+  can't hold them, so they are **currently excluded** — yet a *longitudinal* model
+  wants exactly these as early covariates. Recommendation: add a 4th `context`
+  role. This also absorbs the MIMIC Q2 codes (DNR, O₂-dependence, HIV-status). The
+  classified CSV (`ehrshot_observation_classified.csv`) is the ready vetting input.
 - **Q1 — chronic / present-on-admission (POA) timing.** *POA = "was this diagnosis
   already true when the patient walked in, or did it develop during the stay?"*
   MIMIC `diagnoses_icd` has **no POA flag and no timestamp**, so we place every
@@ -279,9 +289,6 @@ longitudinal?"* — the same question the self-audit raised.
   model can't "see" it. Options: accept the limitation, or impute an earlier onset
   from another signal (prior-admission codes, problem lists, meds). A clinical call.
   (EHRSHOT's timestamped conditions partly sidestep this.)
-- **Q2 — status / care-directive codes.** DNR, O₂-dependence, HIV-status (V/Z) are
-  currently `label` but aren't diagnostic inferences. 4th `context` role, re-route,
-  or leave?
 - **Q4 / scores.** APACHE excluded but RASS/Braden/GCS routed to condition — one
   uniform policy for clinician-derived scores? Confirm provisional chart routes.
 - **F-2b — chart↔lab synonym dedup.** Exact-name dedup misses synonyms
