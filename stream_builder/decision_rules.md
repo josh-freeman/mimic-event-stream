@@ -99,7 +99,9 @@ prior admission's discharge label appearing in the history of a LATER admission'
 (or outpatient) condition — is **intentional and legitimate**: that diagnosis was
 genuinely known by then, so it is valid history, not leakage. A single
 longitudinal world model over the full patient timeline treats such carryover as
-a feature; only same-admission label→condition ordering is a leak. (FINDINGS
+a feature. **Decided: the model IS longitudinal**, so this carryover is the
+intended behavior, not merely permitted; only same-admission label→condition
+ordering is a leak. (FINDINGS
 LEAK-1/3.)
 
 ## 6. Rejected invariant

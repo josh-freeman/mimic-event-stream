@@ -34,9 +34,10 @@ import pandas as pd
 from .events import Event, Role, order_stream
 
 # OMOP domain (omop_table) -> role. Absent / structural domains -> excluded.
+# `observation` is deliberately NOT here — it is heterogeneous and routed
+# concept-by-concept via _route_observation (the EHRSHOT analogue of F-1).
 _OMOP_ROLE: dict[str, Role] = {
     "measurement": Role.CONDITION,        # labs, vitals
-    "observation": Role.CONDITION,        # heterogeneous (smoking status, etc.) — provisional
     "drug_exposure": Role.ACTION,
     "procedure_occurrence": Role.ACTION,
     "device_exposure": Role.ACTION,
@@ -47,16 +48,41 @@ _OMOP_EXCLUDE: frozenset[str] = frozenset(
     {"visit_occurrence", "visit_detail", "person", "note", "death"}
 )
 
+# Curated concept -> role overrides for the `observation` domain, keyed by the
+# full 'VOCAB/concept_id' string. EMPTY until the actual EHRSHOT observation
+# concepts are enumerated empirically (vocabulary metadata, needs licensed data) —
+# e.g. family-history / social / administrative concepts should NOT be tagged as
+# the patient's biological condition (the exact F-1 trap). Filling this is the
+# empirical next step; the mechanism is ready and tested.
+_OBSERVATION_OVERRIDES: dict[str, Role] = {}
+
+
+def _route_observation(code: object) -> Role:
+    """Role for an OMOP `observation` row.
+
+    The `observation` domain mixes state-like facts with social / family-history /
+    administrative ones (the EHRSHOT analogue of the heterogeneous chartevents in
+    F-1). Until the concepts are enumerated, this defaults to CONDITION but the
+    event is flagged ``obs_provisional`` (see ehrshot_events); a curated override
+    in ``_OBSERVATION_OVERRIDES`` takes precedence and is treated as confirmed.
+    """
+    if code is not None and str(code) in _OBSERVATION_OVERRIDES:
+        return _OBSERVATION_OVERRIDES[str(code)]
+    return Role.CONDITION
+
 
 def route_omop_event(omop_table: object, code: object = None) -> Role | None:
     """Route one EHRSHOT row to a role, or None to exclude it.
 
-    Role is decided by the OMOP domain. Unknown / structural domains return None
-    (excluded) rather than being silently defaulted to a physical role.
+    Role is decided by the OMOP domain. `observation` is routed concept-by-concept
+    (`_route_observation`). Unknown / structural domains return None (excluded)
+    rather than being silently defaulted to a physical role.
     """
     table = "" if omop_table is None else str(omop_table)
     if table in _OMOP_EXCLUDE:
         return None
+    if table == "observation":
+        return _route_observation(code)
     return _OMOP_ROLE.get(table)
 
 
@@ -109,6 +135,11 @@ def ehrshot_events(rows: pd.DataFrame, patient_id: int) -> list[Event]:
         event_time, is_day, imputed = _resolve_time(pd.Timestamp(r["start"]))
         resolution = TimeResolution.DAY if is_day else TimeResolution.MINUTE
         code = "" if r.get("code") is None else str(r.get("code"))
+        # Flag default-routed observations as provisional (concept map not yet
+        # enumerated); a curated override is treated as confirmed (no flag).
+        extra = None
+        if str(r.get("omop_table")) == "observation" and code not in _OBSERVATION_OVERRIDES:
+            extra = {"obs_provisional": True}
         raw_val = r.get("value")
         val_s = _render_value(raw_val)
         unit = r.get("unit")
@@ -128,6 +159,7 @@ def ehrshot_events(rows: pd.DataFrame, patient_id: int) -> list[Event]:
                 value=f"{code}: {val_s}{unit_s}".rstrip(": ").strip() or code,
                 seq=seq,
                 value_num=_value_num(raw_val),
+                extra=extra,
             )
         )
     return out

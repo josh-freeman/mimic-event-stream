@@ -130,8 +130,9 @@ discharge diagnosis was genuinely known by then, so its presence in their histor
 is **legitimate longitudinal context, not leakage**. The dangerous case — a
 condition _inside_ an admission window ordered after that admission's label — is
 closed by F-7 (in-window orphans get a `visit_id`, so the per-admission guard
-covers them). Decision recorded: the guard is **same-admission**; cross-admission
-carryover is a feature of a longitudinal world model, not a bug. The only residual
+covers them). **Decision recorded: the model is LONGITUDINAL** — the guard is
+**same-admission**, and cross-admission carryover is an intended feature, not a
+bug. The only residual
 unguarded sliver is ambiguous overlapping-window orphans, which are flagged (F7-1).
 
 ---

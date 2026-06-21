@@ -224,7 +224,7 @@ so it reuses the **same** `Event` model, roles, and sort key. Integration lives 
 
 | Our concept | EHRSHOT mechanism |
 |---|---|
-| role routing | `omop_table` is a ready-made role axis: `measurement`/`observation`→condition, `drug_exposure`/`procedure_occurrence`/`device_exposure`→action, **`condition_occurrence`→label** (a recorded diagnosis is a clinician inference — exactly MIMIC `diagnoses_icd`); visits/person/notes/death excluded |
+| role routing | `omop_table` is a ready-made role axis: `measurement`→condition, `drug_exposure`/`procedure_occurrence`/`device_exposure`→action, **`condition_occurrence`→label** (a recorded diagnosis is a clinician inference — exactly MIMIC `diagnoses_icd`); visits/person/notes/death excluded. `observation` is heterogeneous (the F-1 analogue) so it's routed concept-by-concept (`_route_observation`): default condition, flagged `obs_provisional`, with a curated override map awaiting empirical concept enumeration. |
 | honest precision | OMOP diagnoses/procedures are often date-only (midnight) → `DAY` resolution anchored at noon, imputed; non-midnight → `MINUTE` |
 | leakage | OMOP diagnoses carry **real timestamps**, so we do **not** re-anchor to an admission (EHRSHOT visits are often outpatient with no discharge anchor). Causal order comes from the recorded times + the role tie-break (a same-time diagnosis still sorts after its measurement) + the benchmark's own `prediction_time` cutoff at train/eval |
 | loading | `load_ehrshot_patient` chunk-reads the ~41M-row CSV filtered to one patient (never fully in memory) |
@@ -241,29 +241,51 @@ longitudinal?"* — the same question the self-audit raised.
 
 ---
 
-## 8. What still needs to be decided (for Hao + clinicians — not guessed)
-- **Model scope — admission vs longitudinal (LEAK-3).** The guard is
-  admission-scoped: same-admission leakage = 0. A prior admission's discharge
-  diagnosis appearing in the history of a *later* condition (~3,590 cases over 20
-  subjects) is **legitimate carryover** (it was truly known by then), not leakage —
-  *if* the model is longitudinal. Confirm scope; it drives EHRSHOT too.
-- **F-2b — chart↔lab synonym dedup.** Exact-name dedup misses synonyms
-  (HCO3=Bicarbonate, BUN=Urea Nitrogen, …). **~41 candidate pairs** enumerated
-  (`synonym_candidates.py` → `chart_lab_synonyms_candidates.csv`); a wrong merge
-  silently deletes data, so a clinician must vet which pairs to merge.
-- **Q1 — chronic / present-on-admission timing.** MIMIC has no POA flag, so chronic
-  dx only enter at visit end. Accept, or impute earlier onset? (EHRSHOT's
-  timestamped conditions partly sidestep this.)
+## 8. Decisions & open questions
+
+### Decided
+- **Model scope = LONGITUDINAL (cross-admission).** The model conditions on the
+  full patient timeline, so a prior admission's discharge diagnosis legitimately
+  belongs in the history of a *later* condition (~3,590 such cases over 20
+  subjects). This is exactly what the current **admission-scoped guard** provides:
+  it blocks *same-admission* label→condition leakage (must be 0) while *allowing*
+  cross-admission carryover (desired — real knowledge the clinician already had).
+  **LEAK-3 resolved**; no code change needed — the guard already serves the
+  longitudinal choice.
+- **Unified vocabulary across datasets (to build).** We want one code space that
+  works for everything — a MIMIC→OMOP crosswalk (lab `itemid`→LOINC, ICD→OMOP/
+  SNOMED, drug→RxNorm) so a single model spans MIMIC + EHRSHOT + future sources.
+  Substantial ETL; first tractable slice = the demo's lab itemids → LOINC. Not yet
+  built.
+- **EHRSHOT `observation` routing — scaffolded (this turn).** `observation` is now
+  routed concept-by-concept (`_route_observation`), defaulting to condition but
+  flagging each event `obs_provisional` and honoring a curated
+  `_OBSERVATION_OVERRIDES` map. The map is intentionally **empty**: filling it
+  correctly — e.g. *family-history* / *social* / *administrative* concepts must NOT
+  become the patient's biological condition (the exact F-1 trap) — needs an
+  empirical enumeration of the real observation concepts (vocabulary metadata,
+  licensed data). Mechanism ready + tested; the concept map is the next empirical
+  step (the EHRSHOT analogue of inspecting `d_items` for F-1).
+
+### Still open for Hao + clinicians
+- **Q1 — chronic / present-on-admission (POA) timing.** *POA = "was this diagnosis
+  already true when the patient walked in, or did it develop during the stay?"*
+  MIMIC `diagnoses_icd` has **no POA flag and no timestamp**, so we place every
+  diagnosis at discharge. Consequence: a **chronic** condition the patient has had
+  for years (e.g. cirrhosis, HIV) only *enters the stream at the end of the
+  admission*, even though it was true on arrival — so during that admission the
+  model can't "see" it. Options: accept the limitation, or impute an earlier onset
+  from another signal (prior-admission codes, problem lists, meds). A clinical call.
+  (EHRSHOT's timestamped conditions partly sidestep this.)
 - **Q2 — status / care-directive codes.** DNR, O₂-dependence, HIV-status (V/Z) are
   currently `label` but aren't diagnostic inferences. 4th `context` role, re-route,
   or leave?
 - **Q4 / scores.** APACHE excluded but RASS/Braden/GCS routed to condition — one
   uniform policy for clinician-derived scores? Confirm provisional chart routes.
-- **EHRSHOT `observation` routing.** Currently `observation`→condition; some
-  observations are really context/inferences — needs a code-level router (the
-  EHRSHOT analogue of the chartevents F-1 problem).
-- **Vocabulary harmonization.** Build a MIMIC↔OMOP crosswalk for one model over both
-  datasets, or keep per-dataset vocabularies?
+- **F-2b — chart↔lab synonym dedup.** Exact-name dedup misses synonyms
+  (HCO3=Bicarbonate, BUN=Urea Nitrogen, …). **~41 candidate pairs** enumerated
+  (`synonym_candidates.py` → `chart_lab_synonyms_candidates.csv`); a wrong merge
+  silently deletes data, so a clinician must vet which pairs to merge.
 
 ---
 

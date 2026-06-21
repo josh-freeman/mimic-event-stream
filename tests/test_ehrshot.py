@@ -106,6 +106,47 @@ def test_condition_label_sorts_after_same_time_measurement():
     assert roles == [Role.CONDITION, Role.LABEL]
 
 
+def test_observation_defaults_to_condition_but_flagged_provisional():
+    """OMOP `observation` is heterogeneous (the EHRSHOT analogue of chartevents
+    F-1): until the actual concepts are enumerated, an observation defaults to
+    CONDITION but is flagged `obs_provisional` so the heterogeneity is explicit
+    and the events are filterable downstream."""
+    rows = _rows([
+        {"patient_id": 7, "start": "2020-01-01 08:30", "code": "SNOMED/229819007",
+         "value": "", "unit": "", "visit_id": 1, "omop_table": "observation"},
+    ])
+    e = build_ehrshot_stream(rows, patient_id=7)[0]
+    assert e.role is Role.CONDITION
+    assert (e.extra or {}).get("obs_provisional") is True
+
+
+def test_measurement_is_not_flagged_provisional():
+    rows = _rows([
+        {"patient_id": 7, "start": "2020-01-01 08:30", "code": "LOINC/2160-0",
+         "value": "1.1", "unit": "mg/dL", "visit_id": 1, "omop_table": "measurement"},
+    ])
+    e = build_ehrshot_stream(rows, patient_id=7)[0]
+    assert (e.extra or {}).get("obs_provisional") is None
+
+
+def test_curated_observation_override_routes_and_is_not_provisional():
+    """A concept placed in the curated override map routes to its role and is no
+    longer provisional — the mechanism the empirical concept map will use."""
+    from stream_builder import ehrshot
+    code = "SNOMED/__test_family_history__"
+    ehrshot._OBSERVATION_OVERRIDES[code] = Role.LABEL  # e.g. an inference-like obs
+    try:
+        rows = _rows([
+            {"patient_id": 7, "start": "2020-01-01 08:30", "code": code,
+             "value": "", "unit": "", "visit_id": 1, "omop_table": "observation"},
+        ])
+        e = build_ehrshot_stream(rows, patient_id=7)[0]
+        assert e.role is Role.LABEL
+        assert (e.extra or {}).get("obs_provisional") is None
+    finally:
+        del ehrshot._OBSERVATION_OVERRIDES[code]
+
+
 def test_integer_measurement_renders_without_trailing_dot_zero():
     """A whole-number value should render as '120', not '120.0' (pandas float
     coercion). value_num stays numeric regardless."""
