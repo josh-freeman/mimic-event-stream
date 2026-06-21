@@ -224,7 +224,7 @@ so it reuses the **same** `Event` model, roles, and sort key. Integration lives 
 
 | Our concept | EHRSHOT mechanism |
 |---|---|
-| role routing | `omop_table` is a ready-made role axis: `measurement`→condition, `drug_exposure`/`procedure_occurrence`/`device_exposure`→action, **`condition_occurrence`→label** (a recorded diagnosis is a clinician inference — exactly MIMIC `diagnoses_icd`); visits/person/notes/death excluded. `observation` is heterogeneous (the F-1 analogue) so it's routed concept-by-concept (`_route_observation`): default condition, flagged `obs_provisional`, with a curated override map awaiting empirical concept enumeration. |
+| role routing | `omop_table` is a ready-made role axis: `measurement`→condition, `drug_exposure`/`procedure_occurrence`/`device_exposure`→action, **`condition_occurrence`→label** (a recorded diagnosis is a clinician inference — exactly MIMIC `diagnoses_icd`); visits/person/notes/death excluded. `observation` is heterogeneous (the F-1 analogue) so it's routed by **value-presence** (`_route_observation`): numeric→condition (flagged `obs_provisional`), valueless→excluded — empirically only 6 of 803 observation concepts are numeric. |
 | honest precision | OMOP diagnoses/procedures are often date-only (midnight) → `DAY` resolution anchored at noon, imputed; non-midnight → `MINUTE` |
 | leakage | OMOP diagnoses carry **real timestamps**, so we do **not** re-anchor to an admission (EHRSHOT visits are often outpatient with no discharge anchor). Causal order comes from the recorded times + the role tie-break (a same-time diagnosis still sorts after its measurement) + the benchmark's own `prediction_time` cutoff at train/eval |
 | loading | `load_ehrshot_patient` chunk-reads the ~41M-row CSV filtered to one patient (never fully in memory) |
@@ -257,15 +257,17 @@ longitudinal?"* — the same question the self-audit raised.
   SNOMED, drug→RxNorm) so a single model spans MIMIC + EHRSHOT + future sources.
   Substantial ETL; first tractable slice = the demo's lab itemids → LOINC. Not yet
   built.
-- **EHRSHOT `observation` routing — scaffolded (this turn).** `observation` is now
-  routed concept-by-concept (`_route_observation`), defaulting to condition but
-  flagging each event `obs_provisional` and honoring a curated
-  `_OBSERVATION_OVERRIDES` map. The map is intentionally **empty**: filling it
-  correctly — e.g. *family-history* / *social* / *administrative* concepts must NOT
-  become the patient's biological condition (the exact F-1 trap) — needs an
-  empirical enumeration of the real observation concepts (vocabulary metadata,
-  licensed data). Mechanism ready + tested; the concept map is the next empirical
-  step (the EHRSHOT analogue of inspecting `d_items` for F-1).
+- **EHRSHOT `observation` routing — DONE empirically.** Scanned the full EHRSHOT
+  data (~2.97M observation rows): only **6 of 803** observation concepts carry a
+  numeric value; the other **797** are bare coded findings/status (tobacco & alcohol
+  social history, "history of …"). So `_route_observation` routes by
+  **value-presence** — the F-1 analogue of `d_items.param_type`: numeric → condition
+  (flagged `obs_provisional`), **valueless → excluded** (not mislabeled as biology).
+  Concept-level summary committed as `ehrshot_observation_candidates.csv` (803 rows,
+  aggregate); a curated `_OBSERVATION_OVERRIDES` map can promote specific concepts.
+  ⚠ **Caveat (ties to Q2 + the longitudinal goal):** this currently *drops*
+  social-history context (smoking, alcohol) that a longitudinal model would value —
+  the right home is a future `context` role, which the candidates CSV feeds.
 
 ### Still open for Hao + clinicians
 - **Q1 — chronic / present-on-admission (POA) timing.** *POA = "was this diagnosis

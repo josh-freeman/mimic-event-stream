@@ -57,24 +57,32 @@ _OMOP_EXCLUDE: frozenset[str] = frozenset(
 _OBSERVATION_OVERRIDES: dict[str, Role] = {}
 
 
-def _route_observation(code: object) -> Role:
-    """Role for an OMOP `observation` row.
+def _route_observation(code: object, value_num: float | None = None) -> Role | None:
+    """Role for an OMOP `observation` row — the EHRSHOT analogue of chartevents F-1.
 
-    The `observation` domain mixes state-like facts with social / family-history /
-    administrative ones (the EHRSHOT analogue of the heterogeneous chartevents in
-    F-1). Until the concepts are enumerated, this defaults to CONDITION but the
-    event is flagged ``obs_provisional`` (see ehrshot_events); a curated override
-    in ``_OBSERVATION_OVERRIDES`` takes precedence and is treated as confirmed.
+    The `observation` domain is overwhelmingly heterogeneous: a full-data scan
+    found only **6 of 803** distinct observation concepts carry a numeric value;
+    the other 797 are bare coded findings / status (tobacco & alcohol social
+    history, "history of …", etc.). So we route **empirically by value-presence**,
+    exactly as F-1 used `d_items.param_type`:
+      - a numeric value  -> CONDITION (a measured biological quantity), while
+      - no numeric value -> EXCLUDED (a status/finding, NOT a measured state —
+        tagging it condition is the F-1 trap, e.g. "smoking status" as biology).
+    A clinician-curated override in ``_OBSERVATION_OVERRIDES`` takes precedence
+    over both (e.g. to promote a social/context concept, or mark an
+    inference-like observation as a label).
     """
     if code is not None and str(code) in _OBSERVATION_OVERRIDES:
         return _OBSERVATION_OVERRIDES[str(code)]
-    return Role.CONDITION
+    return Role.CONDITION if value_num is not None else None
 
 
-def route_omop_event(omop_table: object, code: object = None) -> Role | None:
+def route_omop_event(
+    omop_table: object, code: object = None, value_num: float | None = None
+) -> Role | None:
     """Route one EHRSHOT row to a role, or None to exclude it.
 
-    Role is decided by the OMOP domain. `observation` is routed concept-by-concept
+    Role is decided by the OMOP domain. `observation` is routed by value-presence
     (`_route_observation`). Unknown / structural domains return None (excluded)
     rather than being silently defaulted to a physical role.
     """
@@ -82,7 +90,7 @@ def route_omop_event(omop_table: object, code: object = None) -> Role | None:
     if table in _OMOP_EXCLUDE:
         return None
     if table == "observation":
-        return _route_observation(code)
+        return _route_observation(code, value_num)
     return _OMOP_ROLE.get(table)
 
 
@@ -129,18 +137,20 @@ def ehrshot_events(rows: pd.DataFrame, patient_id: int) -> list[Event]:
     df = rows[(rows["patient_id"] == patient_id) & rows["start"].notna()]
     out: list[Event] = []
     for seq, (_, r) in enumerate(df.iterrows()):
-        role = route_omop_event(r.get("omop_table"), r.get("code"))
+        raw_val = r.get("value")
+        value_num = _value_num(raw_val)
+        role = route_omop_event(r.get("omop_table"), r.get("code"), value_num)
         if role is None:
             continue
         event_time, is_day, imputed = _resolve_time(pd.Timestamp(r["start"]))
         resolution = TimeResolution.DAY if is_day else TimeResolution.MINUTE
         code = "" if r.get("code") is None else str(r.get("code"))
-        # Flag default-routed observations as provisional (concept map not yet
-        # enumerated); a curated override is treated as confirmed (no flag).
+        # A value-routed observation is still provisional until its concept is
+        # vetted (some numeric observations are clinician-derived scores — Q4);
+        # a curated override is treated as confirmed (no flag).
         extra = None
         if str(r.get("omop_table")) == "observation" and code not in _OBSERVATION_OVERRIDES:
             extra = {"obs_provisional": True}
-        raw_val = r.get("value")
         val_s = _render_value(raw_val)
         unit = r.get("unit")
         unit_s = f" {unit}" if (unit is not None and not (isinstance(unit, float) and pd.isna(unit)) and str(unit)) else ""
@@ -158,7 +168,7 @@ def ehrshot_events(rows: pd.DataFrame, patient_id: int) -> list[Event]:
                 label_text=code,
                 value=f"{code}: {val_s}{unit_s}".rstrip(": ").strip() or code,
                 seq=seq,
-                value_num=_value_num(raw_val),
+                value_num=value_num,
                 extra=extra,
             )
         )

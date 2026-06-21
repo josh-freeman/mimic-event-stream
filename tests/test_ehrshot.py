@@ -27,7 +27,10 @@ def _rows(records: list[dict]) -> pd.DataFrame:
 # --------------------------------------------------------------------------- #
 def test_omop_table_role_mapping():
     assert route_omop_event("measurement") is Role.CONDITION
-    assert route_omop_event("observation") is Role.CONDITION
+    # observation is routed by value-presence (F-1 analogue): numeric -> condition,
+    # valueless coded finding -> excluded.
+    assert route_omop_event("observation", "LOINC/8327-9", 37.2) is Role.CONDITION
+    assert route_omop_event("observation", "SNOMED/229819007", None) is None
     assert route_omop_event("drug_exposure") is Role.ACTION
     assert route_omop_event("procedure_occurrence") is Role.ACTION
     assert route_omop_event("device_exposure") is Role.ACTION
@@ -106,18 +109,40 @@ def test_condition_label_sorts_after_same_time_measurement():
     assert roles == [Role.CONDITION, Role.LABEL]
 
 
-def test_observation_defaults_to_condition_but_flagged_provisional():
-    """OMOP `observation` is heterogeneous (the EHRSHOT analogue of chartevents
-    F-1): until the actual concepts are enumerated, an observation defaults to
-    CONDITION but is flagged `obs_provisional` so the heterogeneity is explicit
-    and the events are filterable downstream."""
+def test_numeric_observation_is_condition_and_provisional():
+    """A MEASURED observation (numeric value) is a condition — but still flagged
+    `obs_provisional` until the concept is vetted (some numeric observations are
+    clinician-derived scores, the Q4 nuance)."""
+    rows = _rows([
+        {"patient_id": 7, "start": "2020-01-01 08:30", "code": "LOINC/8327-9",
+         "value": "37.2", "unit": "Cel", "visit_id": 1, "omop_table": "observation"},
+    ])
+    e = build_ehrshot_stream(rows, patient_id=7)[0]
+    assert e.role is Role.CONDITION
+    assert e.value_num == 37.2
+    assert (e.extra or {}).get("obs_provisional") is True
+
+
+def test_valueless_observation_is_excluded():
+    """A valueless coded finding/status (e.g. SNOMED tobacco-use social history)
+    is NOT a measured biological state — it is EXCLUDED from the physical stream
+    rather than mislabeled as a condition (the F-1 trap). Empirically these are
+    528/538 observation concepts in the demo sample (~55% of observation rows)."""
     rows = _rows([
         {"patient_id": 7, "start": "2020-01-01 08:30", "code": "SNOMED/229819007",
          "value": "", "unit": "", "visit_id": 1, "omop_table": "observation"},
     ])
-    e = build_ehrshot_stream(rows, patient_id=7)[0]
-    assert e.role is Role.CONDITION
-    assert (e.extra or {}).get("obs_provisional") is True
+    assert build_ehrshot_stream(rows, patient_id=7) == []
+
+
+def test_coded_nonnumeric_observation_is_excluded():
+    """A coded categorical answer (value='Former smoker') is a status, not a
+    numeric measurement -> excluded too (value_num is None)."""
+    rows = _rows([
+        {"patient_id": 7, "start": "2020-01-01 08:30", "code": "SNOMED/229819007",
+         "value": "Former smoker", "unit": "", "visit_id": 1, "omop_table": "observation"},
+    ])
+    assert build_ehrshot_stream(rows, patient_id=7) == []
 
 
 def test_measurement_is_not_flagged_provisional():
@@ -129,12 +154,13 @@ def test_measurement_is_not_flagged_provisional():
     assert (e.extra or {}).get("obs_provisional") is None
 
 
-def test_curated_observation_override_routes_and_is_not_provisional():
-    """A concept placed in the curated override map routes to its role and is no
-    longer provisional — the mechanism the empirical concept map will use."""
+def test_curated_observation_override_wins_even_when_valueless():
+    """A clinician-curated override routes a concept to its role (and clears the
+    provisional flag) even with no value — the mechanism the vetted concept map
+    uses (e.g. promote a social/context concept, or mark an inference as label)."""
     from stream_builder import ehrshot
-    code = "SNOMED/__test_family_history__"
-    ehrshot._OBSERVATION_OVERRIDES[code] = Role.LABEL  # e.g. an inference-like obs
+    code = "SNOMED/__test_curated__"
+    ehrshot._OBSERVATION_OVERRIDES[code] = Role.LABEL
     try:
         rows = _rows([
             {"patient_id": 7, "start": "2020-01-01 08:30", "code": code,

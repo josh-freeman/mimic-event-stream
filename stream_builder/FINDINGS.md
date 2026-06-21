@@ -135,6 +135,23 @@ covers them). **Decision recorded: the model is LONGITUDINAL** — the guard is
 bug. The only residual
 unguarded sliver is ambiguous overlapping-window orphans, which are flagged (F7-1).
 
+### EHRSHOT-1 — OMOP `observation` is heterogeneous (the F-1 analogue) — RESOLVED
+EHRSHOT's `observation` domain is the OMOP catch-all: it mixes measured values with
+coded social-history / status findings. A **full-data scan (~2.97M observation
+rows)** found only **6 of 803** distinct observation concepts carry a numeric value;
+the other **797** are valueless coded findings — tobacco/alcohol social history
+(SNOMED 229819007, 228490006, 110483000), "history of …" (SNOMED 417662000), LOINC
+tobacco-status (72166-2), etc. Tagging those as the patient's biological
+`condition` is exactly the F-1 trap. **Fix:** `ehrshot._route_observation` routes by
+**value-presence** (the analogue of chartevents `param_type`): numeric value →
+condition (flagged `obs_provisional`); valueless → excluded. A curated
+`_OBSERVATION_OVERRIDES` map can promote specific concepts. Concept summary:
+`stream_builder/ehrshot_observation_candidates.csv` (803 rows; aggregate codes +
+counts + numeric% only). Tests: `tests/test_ehrshot.py` (numeric→condition,
+valueless→excluded, override wins). ⚠ This drops social-history context
+(smoking/alcohol) a longitudinal model wants — candidate for a future `context`
+role (ties to Q2).
+
 ---
 
 ## OPEN (needs a decision)
