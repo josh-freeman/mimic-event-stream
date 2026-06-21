@@ -63,7 +63,7 @@ that they don't leak and don't double-count.
 - A **leakage guard**: within an admission, a label is structurally guaranteed to
   follow every condition/action — **0 same-admission violations** over the first
   20 demo subjects.
-- A **test suite** (currently **62 passed / 1 skipped**): **oracle unit tests**
+- A **test suite** (currently **71 passed / 1 skipped**): **oracle unit tests**
   (hand-built inputs, literal expected outputs — they can't be fooled by the
   production code's own bugs) plus **data-backed invariants** over the first 20
   demo subjects, with a strict mode (`WMB_REQUIRE_DEMO=1`) that hard-fails instead
@@ -210,7 +210,7 @@ Pipeline order inside `build_stream` (MIMIC): **extract → re-link orphans
   checks (rejected F-4 invariant, noon-anchoring, deterministic order, label
   survival) are themselves tested; `WMB_REQUIRE_DEMO=1` makes a missing dataset a
   hard failure, not a silent skip.
-- Suite status: **62 passed / 1 skipped** (skip = real-EHRSHOT smoke, runs only when
+- Suite status: **71 passed / 1 skipped** (skip = real-EHRSHOT smoke, runs only when
   `WMB_EHRSHOT_CSV` is set).
 
 ---
