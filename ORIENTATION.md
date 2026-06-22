@@ -244,32 +244,42 @@ longitudinal?"* — the same question the self-audit raised.
 ## 8. Descriptive statistics (MIMIC-IV vs EHRSHOT)
 
 Aggregate profile computed through the real builders
-(`stream_builder/descriptive_stats.py`; full numbers + caveats in
-`stream_builder/STATS.md`). MIMIC = full 100-patient demo; EHRSHOT = a 270-patient
-`patient_id % 25` sample of the 41M-row table (directional, not exact-cohort).
+(`stream_builder/descriptive_stats.py` + `plot_stats.py`; full numbers, named top
+labels, and caveats in `stream_builder/STATS.md`; figures in `figures/`). MIMIC =
+full 100-patient demo; EHRSHOT = a 1,349-patient `patient_id % 5` sample (~7.6M
+events) of the 41M-row table (directional, not exact-cohort).
 
-| Metric | MIMIC-IV demo (100 pts) | EHRSHOT (270-pt sample) |
+| Metric | MIMIC-IV demo (100 pts) | EHRSHOT (1,349-pt sample) |
 |---|---|---|
-| total events | 692,603 | 1,540,432 |
-| events / patient (median) | 3,081 | 2,057 |
-| **visits / patient (median)** | **1** (mean 2.8) | **37** (mean 106) |
-| events / visit | 2,519 | 54 |
-| single-visit patients | 52% | 4% |
+| total events | 692,603 | 7,593,024 |
+| events / patient (median) | 3,081 | 2,191 |
+| **visits / patient (median)** | **1** (mean 2.8) | **37** (mean 97) |
+| events / visit | 2,519 | 58 |
+| single-visit patients | 52% | 5% |
 | events from multi-visit pts | 70% | 100% |
-| roles cond / action / label | 62.6 / 36.7 / **0.7%** | 85.5 / 10.8 / **3.7%** |
-| labels / patient (median) | 25 | 61 |
-| **timeline span / patient (median)** | **64 days** | **~2,545 days (≈7 yr)** |
-| label vocab | ICD-9 2,193 / ICD-10 2,313; DRG 454 | SNOMED 54,844; LOINC 1,749 |
+| roles cond / action / label | 62.6 / 36.7 / **0.7%** | 86.1 / 10.6 / **3.4%** |
+| labels / patient (median) | 25 | 63 |
+| **timeline span / patient (median)** | **64 days** | **~2,260 days (≈6.2 yr)** |
+| label vocab | ICD-9 2,193 / ICD-10 2,313; DRG 454 | SNOMED 249,564; LOINC 6,791 |
 | a "visit" *is* | a hospital admission | an OMOP (often *outpatient*) encounter |
 
-Takeaways: **(1)** EHRSHOT is **longitudinal** (~7-yr median timeline, 37 visits/pt)
-vs MIMIC **episodic** (~2 months, 1 admission) — which is why cross-visit history
-matters far more for EHRSHOT (the "does visit 3 see visits 1–2?" question).
+**Figures** (`figures/`, PDF + 300-dpi PNG): `fig_visits_ecdf` (visits/patient ECDF,
+log x), `fig_span_ecdf` (timeline-span ECDF), `fig_role_mix` (role composition).
+
+**Top EHRSHOT labels** (names resolved from SNOMED CT / LOINC): Date last dose ·
+Essential hypertension · Hyperlipidemia · **Transplanted lung present** · Type 2
+diabetes · **Transplanted kidney present** · End-stage renal disease · Atrial
+fibrillation · Chronic pain · breast cancer — a transplant/oncology/cardiometabolic
+referral-center signature, unlike MIMIC's ICU mix.
+
+Takeaways: **(1)** EHRSHOT is **longitudinal** (~6.2-yr median timeline, 37
+visits/pt) vs MIMIC **episodic** (~2 months, 1 admission) — which is why cross-visit
+history matters far more for EHRSHOT (the "does visit 3 see visits 1–2?" question).
 **(2)** "Visit" isn't comparable — a MIMIC visit ≈ 2,500 events (dense ICU
-admission), an EHRSHOT visit ≈ 54 (sparse encounter); compare **per patient**.
+admission), an EHRSHOT visit ≈ 58 (sparse encounter); compare **per patient**.
 **(3)** Role mix tracks the setting — MIMIC intervention-heavy + label-sparse;
 EHRSHOT measurement-heavy with ~5× the label fraction. **(4)** Vocabularies differ
-(ICD vs SNOMED/LOINC) → a single model needs the MIMIC↔OMOP crosswalk. **(5)** 96%
+(ICD vs SNOMED/LOINC) → a single model needs the MIMIC↔OMOP crosswalk. **(5)** 95%
 of EHRSHOT patients are multi-visit vs MIMIC's ~even split — longitudinal capacity
 is essential for EHRSHOT.
 

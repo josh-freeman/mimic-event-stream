@@ -13,6 +13,7 @@ Run:
 """
 from __future__ import annotations
 
+import json
 import os
 import statistics as st
 from collections import Counter
@@ -23,6 +24,12 @@ from .builder import build_stream
 from .ehrshot import build_ehrshot_stream
 from .events import Event, Role
 from .loaders import DemoLoader
+
+try:
+    from .code_names import resolve as _resolve_name
+except Exception:  # noqa: BLE001 - name resolution is optional enrichment
+    def _resolve_name(c: str) -> str:
+        return c
 
 _EHRSHOT_COLS = ["patient_id", "start", "code", "value", "unit", "visit_id", "omop_table"]
 
@@ -92,6 +99,10 @@ def _aggregate(summaries: list[dict], cohort: str) -> dict:
         "max_span_days": max((s["span_days"] for s in summaries), default=0),
         "label_kinds": kinds,
         "top_labels": texts.most_common(10),
+        # raw per-patient arrays (counts only) for distribution figures
+        "_visits": vis,
+        "_spans": [s["span_days"] for s in summaries],
+        "_events": ev,
     }
 
 
@@ -153,19 +164,46 @@ def _fmt(a: dict) -> str:
     L.append(f"- label kinds: {dict(a['label_kinds'].most_common())}")
     if "icd_version_mix" in a:
         L.append(f"- ICD version mix (diagnoses): {dict(a['icd_version_mix'])}")
-    L.append(f"- top label codes/names: {[t for t, _ in a['top_labels']]}")
+    L.append(f"- top labels: {[_resolve_name(t) for t, _ in a['top_labels']]}")
     return "\n".join(L)
+
+
+def _json_safe(a: dict) -> dict:
+    """Aggregate + per-patient count arrays for plotting (no raw clinical rows)."""
+    return {
+        "cohort": a["cohort"],
+        "n_patients": a["n_patients"],
+        "total_events": a["total_events"],
+        "pct_single_visit": a["pct_single_visit"],
+        "role_counts": dict(a["role_counts"]),
+        "role_pct": a["role_pct"],
+        "label_kinds": dict(a["label_kinds"]),
+        "top_labels": [(_resolve_name(t), t, n) for t, n in a["top_labels"]],
+        "visits_per_patient": a["_visits"],
+        "span_days_per_patient": a["_spans"],
+        "events_per_patient": a["_events"],
+    }
 
 
 def main() -> None:
     print("# Descriptive statistics — role-tagged event stream\n")
-    print(_fmt(mimic_stats()))
+    bundle: dict[str, dict] = {}
+    m = mimic_stats()
+    bundle["mimic"] = _json_safe(m)
+    print(_fmt(m))
     csv = os.environ.get("EHRSHOT_CSV")
     if csv and os.path.exists(csv):
+        e = ehrshot_stats(csv, k=int(os.environ.get("EHRSHOT_SAMPLE_K", "13")))
+        bundle["ehrshot"] = _json_safe(e)
         print()
-        print(_fmt(ehrshot_stats(csv, k=int(os.environ.get("EHRSHOT_SAMPLE_K", "13")))))
+        print(_fmt(e))
     else:
         print("\n(EHRSHOT skipped: set EHRSHOT_CSV to the licensed ehrshot.csv path.)")
+    out = os.environ.get("STATS_JSON")
+    if out:
+        with open(out, "w") as fh:
+            json.dump(bundle, fh)
+        print(f"\n[stats JSON written to {out}]")
 
 
 if __name__ == "__main__":
