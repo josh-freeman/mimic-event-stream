@@ -107,7 +107,7 @@ inferred from.
 
 **Leakage guard** — the guarantee that prevents it: role-ordering (label last on
 ties) + admission grouping + re-anchoring labels to the end of their admission +
-re-linking in-window orphans. **Admission-scoped** (see LEAK-3 in §8).
+re-linking in-window orphans. **Admission-scoped** (see LEAK-3 in §9).
 
 **MIMIC-IV** — de-identified ICU/hospital DB. The **demo** (100 patients) is
 open-access and what we develop/test on; full MIMIC is **credentialed**.
@@ -241,7 +241,41 @@ longitudinal?"* — the same question the self-audit raised.
 
 ---
 
-## 8. Decisions & open questions
+## 8. Descriptive statistics (MIMIC-IV vs EHRSHOT)
+
+Aggregate profile computed through the real builders
+(`stream_builder/descriptive_stats.py`; full numbers + caveats in
+`stream_builder/STATS.md`). MIMIC = full 100-patient demo; EHRSHOT = a 270-patient
+`patient_id % 25` sample of the 41M-row table (directional, not exact-cohort).
+
+| Metric | MIMIC-IV demo (100 pts) | EHRSHOT (270-pt sample) |
+|---|---|---|
+| total events | 692,603 | 1,540,432 |
+| events / patient (median) | 3,081 | 2,057 |
+| **visits / patient (median)** | **1** (mean 2.8) | **37** (mean 106) |
+| events / visit | 2,519 | 54 |
+| single-visit patients | 52% | 4% |
+| events from multi-visit pts | 70% | 100% |
+| roles cond / action / label | 62.6 / 36.7 / **0.7%** | 85.5 / 10.8 / **3.7%** |
+| labels / patient (median) | 25 | 61 |
+| **timeline span / patient (median)** | **64 days** | **~2,545 days (≈7 yr)** |
+| label vocab | ICD-9 2,193 / ICD-10 2,313; DRG 454 | SNOMED 54,844; LOINC 1,749 |
+| a "visit" *is* | a hospital admission | an OMOP (often *outpatient*) encounter |
+
+Takeaways: **(1)** EHRSHOT is **longitudinal** (~7-yr median timeline, 37 visits/pt)
+vs MIMIC **episodic** (~2 months, 1 admission) — which is why cross-visit history
+matters far more for EHRSHOT (the "does visit 3 see visits 1–2?" question).
+**(2)** "Visit" isn't comparable — a MIMIC visit ≈ 2,500 events (dense ICU
+admission), an EHRSHOT visit ≈ 54 (sparse encounter); compare **per patient**.
+**(3)** Role mix tracks the setting — MIMIC intervention-heavy + label-sparse;
+EHRSHOT measurement-heavy with ~5× the label fraction. **(4)** Vocabularies differ
+(ICD vs SNOMED/LOINC) → a single model needs the MIMIC↔OMOP crosswalk. **(5)** 96%
+of EHRSHOT patients are multi-visit vs MIMIC's ~even split — longitudinal capacity
+is essential for EHRSHOT.
+
+---
+
+## 9. Decisions & open questions
 
 ### Decided
 - **Model scope = LONGITUDINAL (cross-admission).** The model conditions on the
@@ -298,7 +332,7 @@ longitudinal?"* — the same question the self-audit raised.
 
 ---
 
-## 9. Scope & limitations (deliberately not done yet)
+## 10. Scope & limitations (deliberately not done yet)
 - **Free-text notes** (rule-outs / impressions) not ingested in either dataset — the
   hardest leakage source; needs segment-level routing.
 - **OMR** (MIMIC outpatient measurements) reserved but not extracted.
@@ -310,7 +344,7 @@ longitudinal?"* — the same question the self-audit raised.
 
 ---
 
-## 10. Files & how to run
+## 11. Files & how to run
 
 ```
 stream_builder/
@@ -338,7 +372,7 @@ WMB_REQUIRE_DEMO=1 pytest tests/ -q                  # full suite (strict)
 
 ---
 
-## 11. The one-paragraph version (for talking about it)
+## 12. The one-paragraph version (for talking about it)
 
 > Clinical records are either scattered across per-table sources with inconsistent
 > time precision (MIMIC) or shipped as a flat OMOP timeline (EHRSHOT), and both
