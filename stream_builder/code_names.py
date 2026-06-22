@@ -24,6 +24,18 @@ CODE_NAMES: dict[str, str] = {
     "SNOMED/93796005": "Primary malignant neoplasm of female breast",
     "SNOMED/737295003": "Transplanted kidney present",
     "SNOMED/737296002": "Transplanted lung present",
+    # disease codes resolved for the survival analysis (SNOMED via Ontoserver)
+    "SNOMED/42343007": "Congestive heart failure",
+    "SNOMED/60046008": "Pleural effusion",
+    "SNOMED/102594003": "Abnormal ECG",
+    "SNOMED/14669001": "Acute renal failure syndrome",
+    "SNOMED/267530009": "Acute posthaemorrhagic anaemia",
+    "SNOMED/68566005": "Urinary tract infection",
+    "SNOMED/44054006": "Type 2 diabetes",
+    "SNOMED/267447008": "Hyponatraemia",
+    "SNOMED/78275009": "Obstructive sleep apnoea",
+    "SNOMED/46621007": "Atelectasis",
+    "SNOMED/367391008": "Malaise",
 }
 
 
