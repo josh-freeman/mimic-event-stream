@@ -15,3 +15,9 @@ dist/
 data_raw/
 artifacts/
 .pytest_cache/
+
+# TTE local data scratch (never commit row-level patient data).
+# Aggregate-only outputs (e.g. tte/cohort_sizing_demo.csv) are force-added.
+tte/data/
+tte/scratch/
+tte/**/*_rows.csv

@@ -1,0 +1,19 @@
+cohort,step,n
+BASE,icu_stays,140
+BASE,unique_patients,100
+C1,icu_stays,140
+C1,stays_with_creatinine,140
+C1,stays_meeting_AKI_KDIGO1+ (proxy baseline),25
+C1,stays_with_acute_RRT_initiation,7
+C1,AKI_stays_with_RRT (would-be 'early/any'),3
+C2,icu_stays,140
+C2,stays_suspected_infection (culture|abx),133
+C2,stays_on_vasopressor,52
+C2,stays_septic_shock (susp_inf & vasopressor),52
+C2,septic_shock_first_line_norepinephrine,23
+C2,septic_shock_first_line_dopamine,2
+C3,icu_stays,140
+C3,sepsis_stays (= C2 suspected_inf & vasopressor),52
+C3,stays_with_iv_crystalloid,131
+C3,stays_with_computable_6h_fluid_volume,121
+C3,stays_6h_volume_ge_2000ml (liberal-ish),45
