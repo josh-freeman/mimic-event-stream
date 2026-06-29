@@ -8,26 +8,36 @@ branch `claude/tte-phenotype-inventory`.
 
 ---
 
-## 1. BLOCKER — full MIMIC-IV is not on disk (only demo + empty placeholder)
+## 1. BLOCKER — full MIMIC-IV is present but PERMISSION-LOCKED (not missing)
 
-The brief assumed full MIMIC-IV. Discovery:
+The brief assumed full MIMIC-IV access. Discovery (corrected):
 - `…/world_model_artifacts/data_raw/` contains `mimic4_demo` (100 patients, full
   table set incl. `outputevents`, `omr`, `microbiologyevents`, `datetimeevents`),
-  `mimic3_demo`, and **`mimic4_full` — an empty directory (24 KB, 0 data files).**
-- Searched omarabu data space, `/orcd/datasets/001`, the user's pool & scratch:
-  **no full MIMIC-IV** (no labevents/chartevents >100 MB anywhere accessible).
-- **Real EHRSHOT IS present**: `…/ehrshot/EHRSHOT_ASSETS/data/ehrshot.csv` 3.4 GB
-  (~41 M rows) + `splits/person_id_map.csv`.
+  `mimic3_demo`, `ehrshot`, and **`mimic4_full/` — which DOES exist with contents
+  (~13 entries) but is mode `drwx------` (0700), owner `hao_zhu`.**
+- The running user `joshinou` **is a member of its group**
+  (`orcd_rg_hstor005_pi_omarabu`) but 0700 grants the group nothing →
+  `Permission denied` on every path inside (`hosp/`, `icu/`, `labevents…`). Could
+  not enumerate contents, but the name + entry count make it near-certainly the
+  full MIMIC-IV `hosp/`+`icu/` tree staged by hao_zhu.
+  *(An earlier pass mis-reported this as an "empty placeholder" — `find`/`du`
+  cannot descend a 0700 dir, so they showed only the directory inode, 24 KB.)*
+- **Real EHRSHOT IS readable**: `…/ehrshot/EHRSHOT_ASSETS/data/ehrshot.csv` 3.4 GB
+  (~41 M rows) — that dir is `drwxr-sr-x` (group/other-readable), which is why it
+  worked and `mimic4_full` did not.
 
 **Decision:** proceed without blocking. The **phenotype inventory** is a
 schema/derivability question — fully answerable on the demo (identical schema) +
 literature. **Cohort sizing** empirically needs full MIMIC; we run the funnel on
 the demo to validate the logic and give a **literature-anchored power estimate**,
-explicitly flagged. Empirical full-MIMIC funnels resume the moment the data is
-staged — a one-line `WMB_MIMIC4_DEMO_DIR` swap (the new loader is size-agnostic).
+explicitly flagged. Empirical full-MIMIC funnels resume the moment access is
+granted — a one-line `WMB_MIMIC4_DEMO_DIR` swap (the new loader is size-agnostic).
 
-**To unblock:** stage MIMIC-IV v3.1 `hosp/` + `icu/` into a dir and point
-`WMB_MIMIC4_DEMO_DIR` (or the new `WMB_MIMIC4_DIR`) at it; re-run `tte/sizing/funnel.py`.
+**To unblock (one of):** hao_zhu (or root) opens the tree to the lab group, e.g.
+`chmod -R g+rX mimic4_full` (group already = `orcd_rg_hstor005_pi_omarabu`), or
+grants an ACL `setfacl -R -m u:joshinou:rX mimic4_full`; **or** stage a
+group-readable copy elsewhere. Then point `WMB_MIMIC4_DEMO_DIR` (or a new
+`WMB_MIMIC4_DIR`) at the `hosp/`+`icu/` root and re-run `tte/sizing/funnel.py`.
 
 ---
 
