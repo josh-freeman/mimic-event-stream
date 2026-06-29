@@ -8,36 +8,38 @@ branch `claude/tte-phenotype-inventory`.
 
 ---
 
-## 1. BLOCKER — full MIMIC-IV is present but PERMISSION-LOCKED (not missing)
+## 1. BLOCKER — full MIMIC-IV is staged but PERMISSION-DENIED (not missing)
 
-The brief assumed full MIMIC-IV access. Discovery (corrected):
+The brief assumed full MIMIC-IV. Discovery (corrected):
 - `…/world_model_artifacts/data_raw/` contains `mimic4_demo` (100 patients, full
   table set incl. `outputevents`, `omr`, `microbiologyevents`, `datetimeevents`),
-  `mimic3_demo`, `ehrshot`, and **`mimic4_full/` — which DOES exist with contents
-  (~13 entries) but is mode `drwx------` (0700), owner `hao_zhu`.**
-- The running user `joshinou` **is a member of its group**
-  (`orcd_rg_hstor005_pi_omarabu`) but 0700 grants the group nothing →
-  `Permission denied` on every path inside (`hosp/`, `icu/`, `labevents…`). Could
-  not enumerate contents, but the name + entry count make it near-certainly the
-  full MIMIC-IV `hosp/`+`icu/` tree staged by hao_zhu.
-  *(An earlier pass mis-reported this as an "empty placeholder" — `find`/`du`
-  cannot descend a 0700 dir, so they showed only the directory inode, 24 KB.)*
-- **Real EHRSHOT IS readable**: `…/ehrshot/EHRSHOT_ASSETS/data/ehrshot.csv` 3.4 GB
-  (~41 M rows) — that dir is `drwxr-sr-x` (group/other-readable), which is why it
-  worked and `mimic4_full` did not.
+  `mimic3_demo`, and **`mimic4_full`**.
+- **`mimic4_full` is staged but locked to owner `hao_zhu` at mode `0700`**
+  (`getfacl`: `user::rwx, group::---, other::---`). This account is in the owning
+  group `orcd_rg_hstor005_pi_omarabu`, but group perms are `---`, so it **cannot
+  list or read** the directory (`ls`/`du`/`find` → "Permission denied"). It has
+  more dir entries than `mimic4_demo`, i.e. almost certainly the populated dataset.
+- ⚠ **Correction:** an earlier note called `mimic4_full` an "empty placeholder."
+  That was wrong — the discovery probes used `2>/dev/null`, which **silently
+  swallowed the Permission-denied errors**, so `find` returned nothing and it
+  looked empty. Re-run with stderr visible shows access denial, not emptiness.
+- **Real EHRSHOT IS present and readable**: `…/ehrshot/EHRSHOT_ASSETS/data/ehrshot.csv`
+  3.4 GB (~41 M rows) + `splits/person_id_map.csv`.
 
 **Decision:** proceed without blocking. The **phenotype inventory** is a
 schema/derivability question — fully answerable on the demo (identical schema) +
 literature. **Cohort sizing** empirically needs full MIMIC; we run the funnel on
 the demo to validate the logic and give a **literature-anchored power estimate**,
-explicitly flagged. Empirical full-MIMIC funnels resume the moment access is
-granted — a one-line `WMB_MIMIC4_DEMO_DIR` swap (the new loader is size-agnostic).
+explicitly flagged. Empirical full-MIMIC funnels resume the moment read access is
+granted — point `WMB_MIMIC4_DEMO_DIR` at `mimic4_full` (with the size-agnostic
+loader) and re-run `tte/sizing/funnel.py`.
 
-**To unblock (one of):** hao_zhu (or root) opens the tree to the lab group, e.g.
-`chmod -R g+rX mimic4_full` (group already = `orcd_rg_hstor005_pi_omarabu`), or
-grants an ACL `setfacl -R -m u:joshinou:rX mimic4_full`; **or** stage a
-group-readable copy elsewhere. Then point `WMB_MIMIC4_DEMO_DIR` (or a new
-`WMB_MIMIC4_DIR`) at the `hosp/`+`icu/` root and re-run `tte/sizing/funnel.py`.
+**To unblock (owner `hao_zhu` runs one of):**
+- `chmod -R g+rX /orcd/…/data_raw/mimic4_full` — grant the omarabu group read
+  (matches how `mimic4_demo` is already shared), or
+- `setfacl -R -m u:joshinou:rX … && setfacl -R -d -m u:joshinou:rX …` — ACL for
+  this account only (incl. default ACL so new files inherit it).
+Then confirm the layout mirrors the demo's `hosp/` + `icu/` before pointing the loader.
 
 ---
 

@@ -7,21 +7,21 @@ the named RCTs). Every itemid was **verified to exist** in MIMIC-IV `d_items` /
 `d_labitems` and, where noted, **verified to emit** in the demo. Aggregate counts
 only — no row-level data.
 
-> ⚠ **DATA BLOCKER (read first).** The brief assumed access to **full MIMIC-IV**.
-> Full MIMIC-IV **is present** on the cluster at `…/data_raw/mimic4_full/` but is
-> **permission-locked** (mode `drwx------`, owner `hao_zhu`); the running user is in
-> the dir's group yet 0700 denies the group, so it is currently unreadable. Only the
-> **MIMIC-IV demo (100 patients)** and the **real EHRSHOT** CSV (3.4 GB) are readable
-> right now. See [FINDINGS_TTE.md](FINDINGS_TTE.md §1) for the one-line unblock.
-> Consequences:
+> ⚠ **DATA BLOCKER (read first) — PERMISSIONS, not missing data.** The brief
+> assumed access to **full MIMIC-IV**. `…/data_raw/mimic4_full/` **is staged** but
+> is locked to its owner `hao_zhu` at mode `0700` (`group::---`), so this account
+> (in the owning group `orcd_rg_hstor005_pi_omarabu`, but group has no read)
+> **cannot read it**. The **demo (100 patients)** and **real EHRSHOT** (3.4 GB) are
+> readable and used here. Unblock = owner grants group/ACL read
+> (`chmod -R g+rX mimic4_full`). See [FINDINGS_TTE.md](FINDINGS_TTE.md §1).
+> Consequences while access is pending:
 > - **Phenotype inventory (this doc, Step 1)** is a schema/derivability question
 >   and is answered with confidence: every primitive's source table + itemid is
 >   verified on the demo, which mirrors the full-MIMIC schema exactly.
 > - **Cohort sizing (Step 2)** *empirically* needs full MIMIC. The funnel below is
 >   run on the demo (validates the logic, 140 ICU stays) and the **power verdict is
 >   a literature-anchored extrapolation**, clearly flagged. Empirical full-MIMIC
->   funnels are **deferred until read access to `mimic4_full/` is granted**
->   (a permission change, then a one-line env swap — see FINDINGS §1).
+>   funnels are **deferred until full MIMIC-IV is staged** (one-line env change).
 
 ---
 
