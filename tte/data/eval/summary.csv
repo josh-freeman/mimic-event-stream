@@ -1,0 +1,15 @@
+slice_type,slice_value,mode,n,accuracy
+overall,all,nonthinking,20,0.2
+cohort,c1_aki_rrt,nonthinking,15,0.133333
+cohort,generic,nonthinking,5,0.4
+ground_truth_type,observed,nonthinking,12,0.333333
+ground_truth_type,rule,nonthinking,8,0.0
+dataset,ehrshot,nonthinking,5,0.4
+dataset,mimic4,nonthinking,15,0.133333
+overall,all,thinking,20,0.05
+cohort,c1_aki_rrt,thinking,15,0.066667
+cohort,generic,thinking,5,0.0
+ground_truth_type,observed,thinking,12,0.083333
+ground_truth_type,rule,thinking,8,0.0
+dataset,ehrshot,thinking,5,0.0
+dataset,mimic4,thinking,15,0.066667
