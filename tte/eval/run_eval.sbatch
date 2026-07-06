@@ -71,5 +71,19 @@ done
 
 # build_summary() runs after each mode, so summary.csv now covers both modes:
 # overall + by cohort + by ground_truth_type + by dataset, per mode.
-echo "[run_eval.sbatch] DONE. Aggregate summary -> ${OUT_DIR}/summary.csv"
-echo "[run_eval.sbatch] Per-item predictions -> ${OUT_DIR}/predictions_{nonthinking,thinking}.jsonl (gitignored)"
+echo "[run_eval.sbatch] eval DONE. Aggregate summary -> ${OUT_DIR}/summary.csv"
+
+# --- Render aggregate figure + RESULTS.md on-node (self-contained pipeline) ---
+# Uses the repo CPU venv (has matplotlib/pandas), reading predictions from disk,
+# so results are produced even if the interactive session has since died.
+REPO_VENV="${REPO_ROOT}/.venv/bin/python"
+if [[ -x "${REPO_VENV}" ]]; then
+  echo "[run_eval.sbatch] rendering figure + RESULTS.md ..."
+  "${REPO_VENV}" -m tte.eval.figure_results --eval-dir "${OUT_DIR}" || echo "  (figure step failed, non-fatal)"
+  "${REPO_VENV}" -m tte.eval.write_results_md --eval-dir "${OUT_DIR}" || echo "  (RESULTS.md step failed, non-fatal)"
+fi
+echo "[run_eval.sbatch] DONE."
+echo "  summary   -> ${OUT_DIR}/summary.csv"
+echo "  RESULTS   -> ${OUT_DIR}/RESULTS.md"
+echo "  figure    -> figures/fig_tte_eval.png"
+echo "  predictions (gitignored) -> ${OUT_DIR}/predictions_{nonthinking,thinking}.jsonl"
