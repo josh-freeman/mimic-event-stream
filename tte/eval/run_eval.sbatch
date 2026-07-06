@@ -87,3 +87,25 @@ echo "  summary   -> ${OUT_DIR}/summary.csv"
 echo "  RESULTS   -> ${OUT_DIR}/RESULTS.md"
 echo "  figure    -> figures/fig_tte_eval.png"
 echo "  predictions (gitignored) -> ${OUT_DIR}/predictions_{nonthinking,thinking}.jsonl"
+
+# --- Auto-commit the AGGREGATE results (self-healing if the session died) ------ #
+# Force-adds the commit-safe aggregates only (summary.csv + RESULTS.md are under
+# the gitignored tte/data/); NEVER the row-level predictions_*.jsonl. Local commit
+# only — no push (outward action left to a human). No-op if nothing changed.
+if [[ "${AUTO_COMMIT:-1}" == "1" ]]; then
+  echo "[run_eval.sbatch] auto-committing aggregate results ..."
+  git -C "${REPO_ROOT}" add -f "${OUT_DIR}/summary.csv" "${OUT_DIR}/RESULTS.md" 2>/dev/null || true
+  git -C "${REPO_ROOT}" add figures/fig_tte_eval.png figures/fig_tte_eval.pdf 2>/dev/null || true
+  if ! git -C "${REPO_ROOT}" diff --cached --quiet 2>/dev/null; then
+    git -C "${REPO_ROOT}" commit -q -m "results(tte): Qwen3-8B eval on TTE QA benchmark (${MODEL##*/}, both modes)
+
+Aggregate accuracies (summary.csv + RESULTS.md) + fig_tte_eval.png from the
+option-logprob eval (backend=${BACKEND}). Row-level predictions stay gitignored.
+
+Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>" \
+      && echo "  committed results ($(git -C "${REPO_ROOT}" rev-parse --short HEAD))" \
+      || echo "  (git commit skipped/failed, non-fatal — artifacts are on disk)"
+  else
+    echo "  (no result changes to commit)"
+  fi
+fi
