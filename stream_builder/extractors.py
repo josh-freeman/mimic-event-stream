@@ -183,6 +183,13 @@ def prescriptions(loader: DemoLoader, subject_id: int) -> list[Event]:
 
 @register("inputevents")
 def inputevents(loader: DemoLoader, subject_id: int) -> list[Event]:
+    """ICU inputs (fluids, vasopressors, meds) -> action events.
+
+    Additive (TTE C2/C3): carries the infusion `rate`/`rateuom` and
+    `patientweight` in `extra`, and the numeric `amount` in `value_num`, so a
+    norepinephrine-equivalent dose (mcg/kg/min) is derivable downstream. The
+    rendered `value` string is unchanged from v1 (no leakage/format change).
+    """
     df = loader.inputevents
     df = df[(df["subject_id"] == subject_id) & df["starttime"].notna()]
     out: list[Event] = []
@@ -191,6 +198,19 @@ def inputevents(loader: DemoLoader, subject_id: int) -> list[Event]:
         amt = r.get("amount")
         uom = r.get("amountuom")
         amt_s = f" {amt} {uom}" if pd.notna(amt) else ""
+        rate = r.get("rate")
+        extra: dict[str, object] = {}
+        if pd.notna(rate):
+            extra["rate"] = float(rate)
+            ru = r.get("rateuom")
+            if pd.notna(ru):
+                extra["rateuom"] = str(ru)
+        pw = r.get("patientweight")
+        if pd.notna(pw):
+            extra["patientweight"] = float(pw)
+        oc = r.get("ordercategoryname")
+        if pd.notna(oc):
+            extra["ordercategoryname"] = str(oc)
         out.append(
             Event(
                 subject_id=subject_id,
@@ -205,6 +225,102 @@ def inputevents(loader: DemoLoader, subject_id: int) -> list[Event]:
                 label_text=name,
                 value=f"Input {name}{amt_s}",
                 seq=int(r.name),
+                extra=extra or None,
+                value_num=float(amt) if pd.notna(amt) else None,
+            )
+        )
+    return out
+
+
+@register("outputevents")
+def outputevents(loader: DemoLoader, subject_id: int) -> list[Event]:
+    """ICU outputs (urine output, drains) -> condition events (observed state).
+
+    Additive (TTE C1): the KDIGO urine-output criterion needs timestamped UO
+    volumes (`icu/outputevents`, itemids 226559 Foley, 226560 Void, ...). Urine
+    output is an observation of the patient's state -> CONDITION role.
+    """
+    df = loader.outputevents
+    df = df[(df["subject_id"] == subject_id) & df["charttime"].notna()]
+    out: list[Event] = []
+    for _, r in df.iterrows():
+        name = _item_name(loader, r["itemid"])
+        val = r.get("value")
+        uom = r.get("valueuom")
+        uom_s = f" {uom}" if pd.notna(uom) else ""
+        vnum = None
+        if pd.notna(val):
+            try:
+                vnum = float(val)
+            except (TypeError, ValueError):
+                vnum = None
+        out.append(
+            Event(
+                subject_id=subject_id,
+                visit_id=_opt_int(r.get("hadm_id")),
+                stay_id=_opt_int(r.get("stay_id")),
+                event_time=_to_minute(r["charttime"]),
+                time_resolution=TimeResolution.MINUTE,
+                time_imputed=False,
+                role=Role.CONDITION,
+                source_table="outputevents",
+                code=str(r["itemid"]),
+                label_text=name,
+                value=f"{name}: {val}{uom_s}" if pd.notna(val) else name,
+                seq=int(r.name),
+                value_num=vnum,
+            )
+        )
+    return out
+
+
+@register("microbiologyevents")
+def microbiologyevents(loader: DemoLoader, subject_id: int) -> list[Event]:
+    """Culture-sampling events -> action (a diagnostic culture was obtained).
+
+    Additive (TTE C2/C3, Sepsis-3): Seymour 2016 operationalizes suspected
+    infection as a culture order co-occurring with antibiotics. We emit ONE event
+    per specimen at its sampling time (`charttime`, else date-only `chartdate` at
+    noon), tagged ACTION. To avoid leakage we render only the specimen type — NOT
+    the organism/susceptibility result, which resolves later (`storetime`).
+    Rows are per antibiotic tested; we de-duplicate to one event per specimen.
+    """
+    df = loader.microbiologyevents
+    df = df[df["subject_id"] == subject_id]
+    if df.empty:
+        return []
+    seen: set[int] = set()
+    out: list[Event] = []
+    for _, r in df.iterrows():
+        spec_id = r.get("micro_specimen_id")
+        key = _ival(spec_id)
+        if key in seen:
+            continue
+        seen.add(key)
+        ct = r.get("charttime")
+        if pd.notna(ct):
+            when, res, imputed = _to_minute(ct), TimeResolution.MINUTE, False
+        else:
+            cd = r.get("chartdate")
+            if pd.isna(cd):
+                continue
+            when, res, imputed = _anchor_noon(cd), TimeResolution.DAY, True
+        spec = r.get("spec_type_desc")
+        spec_s = str(spec) if pd.notna(spec) else "specimen"
+        out.append(
+            Event(
+                subject_id=subject_id,
+                visit_id=_opt_int(r.get("hadm_id")),
+                stay_id=None,
+                event_time=when,
+                time_resolution=res,
+                time_imputed=imputed,
+                role=Role.ACTION,
+                source_table="microbiologyevents",
+                code=str(_ival(r.get("spec_itemid"))),
+                label_text=f"Culture: {spec_s}",
+                value=f"Culture obtained ({spec_s})",
+                seq=key,
             )
         )
     return out

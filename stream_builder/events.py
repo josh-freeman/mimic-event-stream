@@ -45,10 +45,12 @@ SOURCE_TABLE_RANK: dict[str, int] = {
     "admissions": 0,
     "labevents": 1,
     "chartevents": 2,
+    "outputevents": 2,  # a measured output (urine) — same rank tier as chartevents
     "omr": 3,
     "inputevents": 4,
     "prescriptions": 5,
     "procedureevents": 6,
+    "microbiologyevents": 6,  # a diagnostic action — same tier as procedureevents
     "procedures_icd": 7,
     "drgcodes": 8,
     "diagnoses_icd": 9,

@@ -1,0 +1,10 @@
+cohort,dataset,ground_truth_type,answer_class,n
+c1_aki_rrt,mimic4,rule,A,2
+c1_aki_rrt,mimic4,rule,B,26
+c2_vasopressor,mimic4,observed,A,10
+c2_vasopressor,mimic4,observed,D,11
+c2_vasopressor,mimic4,rule,A,21
+c3_sepsis_fluid,mimic4,observed,A,51
+c3_sepsis_fluid,mimic4,observed,B,6
+c3_sepsis_fluid,mimic4,rule,A,38
+c3_sepsis_fluid,mimic4,rule,C,19

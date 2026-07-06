@@ -39,8 +39,10 @@ _DATE_COLS: dict[str, list[str]] = {
     "hosp/procedures_icd": ["chartdate"],
     "icu/chartevents": ["charttime", "storetime"],
     "icu/inputevents": ["starttime", "endtime", "storetime"],
+    "icu/outputevents": ["charttime", "storetime"],
     "icu/procedureevents": ["starttime", "endtime", "storetime"],
     "icu/icustays": ["intime", "outtime"],
+    "hosp/microbiologyevents": ["chartdate", "charttime", "storedate", "storetime"],
 }
 
 
@@ -123,6 +125,21 @@ class DemoLoader:
     @cached_property
     def procedureevents(self) -> pd.DataFrame:
         return self._read("icu/procedureevents")
+
+    @cached_property
+    def outputevents(self) -> pd.DataFrame:
+        """ICU outputs (urine output etc.) — C1 KDIGO urine-output criterion."""
+        return self._read("icu/outputevents")
+
+    @cached_property
+    def microbiologyevents(self) -> pd.DataFrame:
+        """Culture sampling/results — Sepsis-3 suspected-infection timing (C2/C3)."""
+        return self._read("hosp/microbiologyevents")
+
+    @cached_property
+    def omr(self) -> pd.DataFrame:
+        """Outpatient-measure table (Weight/BP/BMI/Height only in MIMIC-IV)."""
+        return self._read("hosp/omr")
 
     # --- subject enumeration ---
     @cached_property
