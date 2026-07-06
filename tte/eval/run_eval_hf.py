@@ -90,9 +90,11 @@ def evaluate_hf(items: List[dict], model: str, mode: str, max_thinking_tokens: i
                 )
             trace = tokenizer.decode(gen[0][enc["input_ids"].shape[1]:], skip_special_tokens=True)
             trace = trace.split("</think>")[0]
-            score_prompt = f"{base_prompt}{trace}</think>\n\nAnswer:"
+            score_prompt = f"{base_prompt}{trace}</think>\n\nAnswer: **"
         else:
-            score_prompt = f"{base_prompt}Answer:"
+            # Qwen3 answers in markdown bold ("Answer: **A**"); the letter is the
+            # token right AFTER "**" (confirmed by tte/eval/_diag_prompt.py).
+            score_prompt = f"{base_prompt}Answer: **"
 
         enc = tokenizer(score_prompt, return_tensors="pt", truncation=True,
                         max_length=MAX_MODEL_LEN).to(device)

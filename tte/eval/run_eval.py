@@ -286,10 +286,10 @@ def evaluate(items: List[dict], model: str, mode: str, max_thinking_tokens: int)
         trace_outs = llm.generate(base_prompts, think_params)
         traces = [o.outputs[0].text for o in trace_outs]
         score_prompts = [
-            f"{base_prompts[i]}{traces[i]}</think>\n\nAnswer:" for i in range(len(items))
+            f"{base_prompts[i]}{traces[i]}</think>\n\nAnswer: **" for i in range(len(items))
         ]
     else:
-        score_prompts = [f"{p}Answer:" for p in base_prompts]
+        score_prompts = [f"{p}Answer: **" for p in base_prompts]
 
     score_params = SamplingParams(
         temperature=0.0,
