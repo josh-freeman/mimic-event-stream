@@ -39,6 +39,10 @@ QA_GLOB="${QA_GLOB:-tte/data/task*_*.jsonl}"
 MODEL="${MODEL:-Qwen/Qwen3-8B}"
 OUT_DIR="${OUT_DIR:-tte/data/eval}"
 MAX_THINKING_TOKENS="${MAX_THINKING_TOKENS:-2048}"
+# BACKEND=vllm (default, run_eval.py) or hf (run_eval_hf.py — transformers only,
+# no vLLM/llguidance; slower but dependency-light).
+BACKEND="${BACKEND:-vllm}"
+if [[ "${BACKEND}" == "hf" ]]; then RUNNER="tte/eval/run_eval_hf.py"; else RUNNER="tte/eval/run_eval.py"; fi
 
 EXTRA_ARGS=()
 if [[ -n "${LIMIT:-}" ]]; then
@@ -55,8 +59,8 @@ nvidia-smi -L || true
 
 # --- Run both modes (temp 0, deterministic) -------------------------------- #
 for MODE in nonthinking thinking; do
-  echo "[run_eval.sbatch] === mode=${MODE} ==="
-  "${PY}" tte/eval/run_eval.py \
+  echo "[run_eval.sbatch] === mode=${MODE} backend=${BACKEND} ==="
+  "${PY}" "${RUNNER}" \
     --qa-glob "${QA_GLOB}" \
     --model "${MODEL}" \
     --mode "${MODE}" \
