@@ -29,6 +29,12 @@ export TOKENIZERS_PARALLELISM=false
 VENV="${TTE_EVAL_VENV:-$HOME/tte_eval_venv}"
 PY="${VENV}/bin/python"
 
+# NOTE: this venv's python is the system /usr/bin/python3.12, which has NO dev
+# headers (no Python.h) anywhere on the node. vLLM's inductor/torch.compile path
+# JIT-compiles a cuda_utils.c that needs Python.h, so run_eval.py sets
+# enforce_eager=True to skip that compile entirely. BACKEND=hf (transformers) is
+# the compile-free fallback if any vLLM JIT step still trips on missing headers.
+
 # Resolve repo root. In a Slurm batch job the script is a STAGED COPY in a spool
 # dir, so ${BASH_SOURCE[0]} is NOT the repo path — use $SLURM_SUBMIT_DIR (the dir
 # sbatch was invoked from). Fall back to BASH_SOURCE for a direct `bash` run.

@@ -263,6 +263,11 @@ def evaluate(items: List[dict], model: str, mode: str, max_thinking_tokens: int)
         gpu_memory_utilization=0.9,
         max_model_len=MAX_MODEL_LEN,
         seed=SEED,
+        # enforce_eager disables the torch.compile/inductor + CUDA-graph pipeline,
+        # which at runtime JIT-compiles a cuda_utils.c needing Python.h — absent for
+        # the uv-managed standalone Python on the compute node. Eager mode avoids
+        # that gcc step; negligible perf cost for a few-hundred-item eval.
+        enforce_eager=True,
     )
     tokenizer = llm.get_tokenizer()
 
