@@ -29,10 +29,15 @@ export TOKENIZERS_PARALLELISM=false
 VENV="${TTE_EVAL_VENV:-$HOME/tte_eval_venv}"
 PY="${VENV}/bin/python"
 
-# Resolve repo root from this script's location, then run everything from it so
-# the default --qa-glob (tte/data/task*_*.jsonl) and -o path resolve correctly.
-REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-cd "${REPO_ROOT}"
+# Resolve repo root. In a Slurm batch job the script is a STAGED COPY in a spool
+# dir, so ${BASH_SOURCE[0]} is NOT the repo path — use $SLURM_SUBMIT_DIR (the dir
+# sbatch was invoked from). Fall back to BASH_SOURCE for a direct `bash` run.
+if [[ -n "${SLURM_SUBMIT_DIR:-}" ]]; then
+  REPO_ROOT="${SLURM_SUBMIT_DIR}"
+else
+  REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+fi
+cd "${REPO_ROOT}" || { echo "cannot cd to REPO_ROOT=${REPO_ROOT}"; exit 1; }
 
 # --- Overridable parameters ------------------------------------------------ #
 QA_GLOB="${QA_GLOB:-tte/data/task*_*.jsonl}"
