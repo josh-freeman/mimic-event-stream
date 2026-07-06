@@ -39,17 +39,23 @@ SEED = 0
 MAX_MODEL_LEN = 8192
 
 
-def _letter_token_ids(tokenizer, letters: Sequence[str]) -> Dict[str, int]:
-    """Map each option letter to the token id it decodes to after 'Answer:'.
+def _letter_token_ids(tokenizer, letters: Sequence[str]) -> Dict[str, list]:
+    """Map each option letter to the candidate token ids it may surface as.
 
-    Qwen tokenizes a bare capital letter as a single token; we take the first
-    token of its encoding (no special tokens) as the scoring target.
+    After ``"Answer:"`` the model emits the SPACE-PREFIXED token (" A"), not the
+    bare letter — scoring only "A" reads a near-zero-probability token and yields
+    noise. We therefore collect candidate ids for both the space-prefixed and the
+    bare variant (first token of each encoding) and later score the MAX logprob
+    across them.
     """
-    out: Dict[str, int] = {}
+    out: Dict[str, list] = {}
     for letter in letters:
-        ids = tokenizer.encode(letter, add_special_tokens=False)
-        if ids:
-            out[letter] = ids[0]
+        cands: list[int] = []
+        for variant in (" " + letter, letter):
+            ids = tokenizer.encode(variant, add_special_tokens=False)
+            if ids and ids[0] not in cands:
+                cands.append(ids[0])
+        out[letter] = cands
     return out
 
 
@@ -94,7 +100,10 @@ def evaluate_hf(items: List[dict], model: str, mode: str, max_thinking_tokens: i
             logits = hf_model(**enc).logits[0, -1, :]
         logprobs = torch.log_softmax(logits.float(), dim=-1)
         lt = _letter_token_ids(tokenizer, letters)
-        per_option = {L: float(logprobs[tid]) for L, tid in lt.items()}
+        per_option = {
+            L: (max(float(logprobs[tid]) for tid in cands) if cands else float("-inf"))
+            for L, cands in lt.items()
+        }
         for L in letters:
             per_option.setdefault(L, float("-inf"))
         predicted = grade.logprobs_to_letter(per_option)
