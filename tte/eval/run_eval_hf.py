@@ -62,11 +62,12 @@ def evaluate_hf(items: List[dict], model: str, mode: str, max_thinking_tokens: i
     logger.info("loading %s via transformers (mode=%s) ...", model, mode)
     torch.manual_seed(SEED)
     tokenizer = AutoTokenizer.from_pretrained(model)
-    hf_model = AutoModelForCausalLM.from_pretrained(
-        model, torch_dtype=torch.bfloat16, device_map="cuda"
-    )
+    # Load then move to GPU explicitly with .to() — avoids the `accelerate`
+    # dependency that `device_map=` pulls in (single-GPU needs no sharding).
+    hf_model = AutoModelForCausalLM.from_pretrained(model, torch_dtype=torch.bfloat16)
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    hf_model = hf_model.to(device)
     hf_model.eval()
-    device = next(hf_model.parameters()).device
 
     records: List[dict] = []
     for i, item in enumerate(items):
