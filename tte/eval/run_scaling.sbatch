@@ -1,0 +1,53 @@
+#!/bin/bash
+#SBATCH --job-name=tte-qwen-scaling
+#SBATCH --partition=mit_normal_gpu
+#SBATCH --account=mit_general
+#SBATCH --gres=gpu:L40S:1
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=64G
+#SBATCH --time=08:00:00
+#SBATCH --array=0-4
+#SBATCH --output=tte/data/eval/slurm_%A_%a.log
+#
+# Qwen3 scaling sweep (Session 4). One array task per model size; each evaluates
+# BOTH reasoning modes on all QA parquets and merges aggregates into
+# scaling_summary.csv. Re-runnable: rerun a single size with --array=<idx>.
+#
+#   sbatch tte/eval/run_scaling.sbatch
+#
+# 14B in bf16 (~28 GB weights) fits one L40S (48 GB); if KV-cache-bound, submit the
+# 14B index with `--gres=gpu:L40S:2 --export=ALL,TP=2`.
+set -euo pipefail
+
+# Cache models to POOL, never home (home is quota-tight). See CLAUDE.md / cluster memory.
+export HF_HOME=/orcd/pool/007/joshinou/hf_cache
+mkdir -p "$HF_HOME" tte/data/eval
+
+# Ensure the GPU eval deps (vLLM) are present in the project venv (one-time; cached).
+uv sync --extra eval
+
+MODELS=(Qwen/Qwen3-0.6B Qwen/Qwen3-1.7B Qwen/Qwen3-4B Qwen/Qwen3-8B Qwen/Qwen3-14B)
+MODEL=${MODELS[$SLURM_ARRAY_TASK_ID]}
+TP=${TP:-1}
+
+PARQUETS=(
+  tte/data/action_qas_full.parquet
+  tte/data/action_qas_demo.parquet
+  tte/data/test_qas_full.parquet
+  tte/data/test_qas_demo.parquet
+  tte/data/multiturn_qas_full.parquet
+  tte/data/multiturn_qas_demo.parquet
+)
+# Keep only parquets that exist (a session may not have produced all of them yet).
+EXISTING=()
+for p in "${PARQUETS[@]}"; do [[ -f "$p" ]] && EXISTING+=("$p"); done
+
+echo "[$(date -Is)] array=$SLURM_ARRAY_TASK_ID model=$MODEL tp=$TP parquets=${EXISTING[*]}"
+
+uv run python -m tte.eval.run_eval \
+  --model "$MODEL" \
+  --modes think,nothink \
+  --tensor-parallel-size "$TP" \
+  --parquets "${EXISTING[@]}"
+
+echo "[$(date -Is)] done $MODEL"

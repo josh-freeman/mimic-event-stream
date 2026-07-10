@@ -1,0 +1,19 @@
+cohort,dataset,ground_truth_type,answer_class,n
+generic,ehrshot,observed,A,262
+generic,ehrshot,observed,B,226
+generic,ehrshot,observed,C,224
+generic,ehrshot,observed,D,225
+generic,mimic4_demo,observed,A,969
+generic,mimic4_demo,observed,B,956
+generic,mimic4_demo,observed,C,1035
+generic,mimic4_demo,observed,D,1025
+generic,mimic4_full,observed,A,1505
+generic,mimic4_full,observed,B,1453
+generic,mimic4_full,observed,C,1462
+generic,mimic4_full,observed,D,1381
+
+# majority_baseline per dataset
+dataset,majority_class,majority_accuracy,n_items
+ehrshot,A,0.2796,937
+mimic4_demo,C,0.2597,3985
+mimic4_full,A,0.2594,5801
