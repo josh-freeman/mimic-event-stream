@@ -86,11 +86,15 @@ def generate_items(
     over the whole corpus. `max_per_subject` caps decision points per subject
     (earliest by t0) so a few long ICU stays cannot dominate the benchmark.
     """
-    stream_list = list(streams.values())
-    global_rank, global_display = _items.global_frequency(stream_list, spec.classifier)
+    global_rank, global_display = _items.global_frequency(
+        list(streams.values()), spec.classifier
+    )
     out: list[dict] = []
+    # Pop each stream after use so peak RAM stays bounded on large subject sets
+    # (the caller passes the same dict object, so this frees it for GC too).
     for sid in sorted(streams):
-        dps = list(_items.iter_decision_points(streams[sid], spec.classifier))
+        stream = streams.pop(sid)
+        dps = list(_items.iter_decision_points(stream, spec.classifier))
         dps.sort(key=lambda d: d.t0)
         if max_per_subject is not None:
             dps = dps[:max_per_subject]
