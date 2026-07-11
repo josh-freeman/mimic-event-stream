@@ -1,6 +1,9 @@
 # chain_length_distribution
 chain_len,n_chains
-5,300
+2,3
+3,3
+4,10
+5,10078
 
 # per_turn_answer_distribution
 dataset,turn_index,answer_class,n
@@ -24,28 +27,28 @@ mimic4_demo,4,A,28
 mimic4_demo,4,B,21
 mimic4_demo,4,C,22
 mimic4_demo,4,D,29
-mimic4_full,0,A,51
-mimic4_full,0,B,50
-mimic4_full,0,C,53
-mimic4_full,0,D,46
-mimic4_full,1,A,47
-mimic4_full,1,B,58
-mimic4_full,1,C,42
-mimic4_full,1,D,53
-mimic4_full,2,A,44
-mimic4_full,2,B,57
-mimic4_full,2,C,39
-mimic4_full,2,D,60
-mimic4_full,3,A,45
-mimic4_full,3,B,61
-mimic4_full,3,C,55
-mimic4_full,3,D,39
-mimic4_full,4,A,47
-mimic4_full,4,B,52
-mimic4_full,4,C,56
-mimic4_full,4,D,45
+mimic4_full,0,A,2477
+mimic4_full,0,B,2535
+mimic4_full,0,C,2482
+mimic4_full,0,D,2500
+mimic4_full,1,A,2590
+mimic4_full,1,B,2418
+mimic4_full,1,C,2483
+mimic4_full,1,D,2503
+mimic4_full,2,A,2490
+mimic4_full,2,B,2435
+mimic4_full,2,C,2491
+mimic4_full,2,D,2575
+mimic4_full,3,A,2485
+mimic4_full,3,B,2470
+mimic4_full,3,C,2526
+mimic4_full,3,D,2507
+mimic4_full,4,A,2576
+mimic4_full,4,B,2440
+mimic4_full,4,C,2481
+mimic4_full,4,D,2481
 
 # majority_baseline
 scope,majority_class,accuracy,n
-per_turn,B,0.2693,1500
-whole_chain,B,0.0000,300
+per_turn,A,0.2525,50445
+whole_chain,A,0.0007,10094

@@ -56,18 +56,26 @@ EHRSHOT). Answer classes are well balanced across A–D and the **null option is
 the correct answer** in the observed regime (by construction), so the majority
 baseline sits near chance — a genuinely hard benchmark, not a label-skew artifact.
 
+Full sample = **10,000 ICU subjects** (`SUBJECTS=10000 sbatch tte/qa/run_generate.sbatch`,
+one `mit_normal` node, ~2h20m wall).
+
 | Task | Dataset | n items | Majority class | Majority baseline |
 |---|---|---|---|---|
 | action (S1) | mimic4_demo | 3845 | C | 0.265 |
-| action (S1) | mimic4_full | 7506 | D | 0.254 |
+| action (S1) | mimic4_full | 370355 | D | 0.251 |
 | test (S2) | mimic4_demo | 3985 | C | 0.260 |
-| test (S2) | mimic4_full | 5801 | A | 0.259 |
+| test (S2) | mimic4_full | 286945 | B | 0.251 |
 | test (S2) | ehrshot (OOD) | 937 | A | 0.280 |
-| multiturn (S3) | mimic4_demo + full | 1500 turns / 300 chains | C | 0.258 per-turn |
+| multiturn (S3) | mimic4_demo + full | 50445 turns / 10094 chains | A | 0.253 per-turn |
 
-Multi-turn chains are all length 5 (300 chains); the **whole-chain** majority
-baseline is **0.003** — guessing the majority letter almost never gets all 5 turns
-right, so the chain metric strongly separates a coherent model from a guesser.
+Multi-turn: 10,078 chains of length 5 (a few shorter); the **whole-chain** majority
+baseline is **0.0007** — guessing the majority letter essentially never gets all 5
+turns right, so the chain metric strongly separates a coherent model from a guesser.
+
+> Performance note: `build_stream`'s per-subject access masks the whole in-memory
+> table each call, which is ~quadratic in the subject count — 10k took ~2h20m on one
+> node. For the full 65k cohort, index each table by `subject_id` in `DuckDBLoader`
+> first (O(1) per-subject slice) or the wall time blows up.
 
 ## Session 4 (Qwen3 scaling) — status
 
