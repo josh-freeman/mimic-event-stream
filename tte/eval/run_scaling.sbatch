@@ -2,10 +2,10 @@
 #SBATCH --job-name=tte-qwen-scaling
 #SBATCH --partition=mit_normal_gpu
 #SBATCH --account=mit_general
-#SBATCH --gres=gpu:L40S:1
+#SBATCH --gres=gpu:l40s:1
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=64G
-#SBATCH --time=08:00:00
+#SBATCH --time=06:00:00
 #SBATCH --array=0-4
 #SBATCH --output=tte/data/eval/slurm_%A_%a.log
 #
@@ -16,7 +16,7 @@
 #   sbatch tte/eval/run_scaling.sbatch
 #
 # 14B in bf16 (~28 GB weights) fits one L40S (48 GB); if KV-cache-bound, submit the
-# 14B index with `--gres=gpu:L40S:2 --export=ALL,TP=2`.
+# 14B index with `--gres=gpu:l40s:2 --export=ALL,TP=2`.
 set -euo pipefail
 
 # Cache models to POOL, never home (home is quota-tight). See CLAUDE.md / cluster memory.
@@ -44,10 +44,16 @@ for p in "${PARQUETS[@]}"; do [[ -f "$p" ]] && EXISTING+=("$p"); done
 
 echo "[$(date -Is)] array=$SLURM_ARRAY_TASK_ID model=$MODEL tp=$TP parquets=${EXISTING[*]}"
 
+# Sample cap per parquet: the full splits are ~370k/287k items — evaluating all of
+# them x5 sizes x2 modes is GPU-days. A few thousand/parquet is plenty for a scaling
+# curve. Override with LIMIT=... (empty LIMIT = no cap, i.e. full eval).
+LIMIT_ARG=""; [[ -n "${LIMIT-2000}" ]] && LIMIT_ARG="--limit ${LIMIT:-2000}"
+
 uv run python -m tte.eval.run_eval \
   --model "$MODEL" \
   --modes think,nothink \
   --tensor-parallel-size "$TP" \
+  $LIMIT_ARG \
   --parquets "${EXISTING[@]}"
 
 echo "[$(date -Is)] done $MODEL"
