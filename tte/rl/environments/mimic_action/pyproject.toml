@@ -1,0 +1,21 @@
+[project]
+name = "mimic-action"
+version = "0.1.0"
+description = "Single-turn MIMIC action-prediction MCQ environment (verifiable reward)"
+tags = ["mimic", "single-turn", "clinical", "train", "eval"]
+requires-python = ">=3.11"
+dependencies = [
+    "verifiers>=0.1.8",
+    "datasets",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build]
+include = ["mimic_action.py", "pyproject.toml"]
+
+[tool.verifiers.eval]
+num_examples = 20
+rollouts_per_example = 4
