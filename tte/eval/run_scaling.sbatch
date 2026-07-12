@@ -25,6 +25,12 @@ mkdir -p "$HF_HOME" tte/data/eval
 
 # Ensure the GPU eval deps (vLLM) are present in the project venv (one-time; cached).
 uv sync --extra eval
+# torchcodec (a vLLM video dep) dlopen's FFmpeg libs that aren't on the GPU nodes and
+# raises OSError — which slips past vLLM's `except ImportError` guard and kills the
+# whole import. We do text-only eval, so remove it: the import then becomes a caught
+# ImportError and vLLM falls back to a placeholder. (Re-run of uv sync re-adds it, so
+# this uninstall must follow the sync in every job.)
+uv pip uninstall torchcodec 2>/dev/null || true
 
 MODELS=(Qwen/Qwen3-0.6B Qwen/Qwen3-1.7B Qwen/Qwen3-4B Qwen/Qwen3-8B Qwen/Qwen3-14B)
 MODEL=${MODELS[$SLURM_ARRAY_TASK_ID]}

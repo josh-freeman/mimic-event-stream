@@ -1,0 +1,311 @@
+<style>
+  :root{
+    --ground:#f4f6f8; --surface:#ffffff; --surface-2:#eef1f5; --ink:#18202b;
+    --muted:#5a6572; --line:#dde3ea; --accent:#0e7c86; --accent-ink:#0b5b62;
+    --cond:#2563a8; --act:#b8720a; --label:#7c5cbf;
+    --correct:#1f8a5b; --correct-bg:#e6f4ec; --warn:#b4530a; --warn-bg:#fbeede;
+    --shadow:0 1px 2px rgba(20,30,45,.06),0 6px 22px rgba(20,30,45,.06);
+    --mono:ui-monospace,"SF Mono","Cascadia Code",Menlo,Consolas,monospace;
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  @media (prefers-color-scheme:dark){:root{
+    --ground:#0d1117; --surface:#151b23; --surface-2:#1c232d; --ink:#e6edf3;
+    --muted:#8b95a3; --line:#28313c; --accent:#3bb7c2; --accent-ink:#8fdde3;
+    --cond:#5aa2e0; --act:#e0a24a; --label:#b49be6;
+    --correct:#4cc38a; --correct-bg:#123227; --warn:#e0913f; --warn-bg:#2c2113;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 26px rgba(0,0,0,.35);
+  }}
+  :root[data-theme="light"]{
+    --ground:#f4f6f8; --surface:#ffffff; --surface-2:#eef1f5; --ink:#18202b;
+    --muted:#5a6572; --line:#dde3ea; --accent:#0e7c86; --accent-ink:#0b5b62;
+    --cond:#2563a8; --act:#b8720a; --label:#7c5cbf;
+    --correct:#1f8a5b; --correct-bg:#e6f4ec; --warn:#b4530a; --warn-bg:#fbeede;
+    --shadow:0 1px 2px rgba(20,30,45,.06),0 6px 22px rgba(20,30,45,.06);
+  }
+  :root[data-theme="dark"]{
+    --ground:#0d1117; --surface:#151b23; --surface-2:#1c232d; --ink:#e6edf3;
+    --muted:#8b95a3; --line:#28313c; --accent:#3bb7c2; --accent-ink:#8fdde3;
+    --cond:#5aa2e0; --act:#e0a24a; --label:#b49be6;
+    --correct:#4cc38a; --correct-bg:#123227; --warn:#e0913f; --warn-bg:#2c2113;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 26px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--sans);
+    font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+  .tnum{font-variant-numeric:tabular-nums}
+
+  header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--surface) 88%,transparent);
+    backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .bar{max-width:980px;margin:0 auto;padding:14px 20px;display:flex;flex-direction:column;gap:11px}
+  .titlerow{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+  h1{margin:0;font-size:1.18rem;font-weight:650;letter-spacing:-.01em}
+  .sub{color:var(--muted);font-size:.82rem}
+  .controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .chips{display:flex;gap:6px;flex-wrap:wrap}
+  .chip{font:inherit;font-size:.8rem;padding:5px 11px;border-radius:999px;cursor:pointer;
+    border:1px solid var(--line);background:var(--surface-2);color:var(--muted);white-space:nowrap}
+  .chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+  .chip:focus-visible,input:focus-visible,.rev:focus-visible,.peek:focus-visible,.copy:focus-visible,summary:focus-visible{
+    outline:2px solid var(--accent);outline-offset:2px}
+  .search{flex:1;min-width:150px;font:inherit;font-size:.85rem;padding:7px 11px;border-radius:8px;
+    border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+  .rev{font:inherit;font-size:.8rem;display:flex;align-items:center;gap:7px;cursor:pointer;
+    padding:5px 11px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);color:var(--ink)}
+  .rev input{accent-color:var(--accent)}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.76rem;color:var(--muted)}
+  .legend b{font-weight:600}
+  .dot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}
+
+  main{max-width:980px;margin:0 auto;padding:22px 20px 80px;display:flex;flex-direction:column;gap:18px}
+  .group-h{font-size:.74rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);
+    font-weight:650;margin:14px 2px 2px;display:flex;align-items:center;gap:9px}
+  .group-h::after{content:"";flex:1;height:1px;background:var(--line)}
+
+  /* scaling panel */
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:13px;box-shadow:var(--shadow);
+    padding:16px 18px;overflow:hidden}
+  .panel h2{margin:0 0 3px;font-size:1rem;font-weight:650}
+  .panel p{margin:0 0 12px;color:var(--muted);font-size:.82rem}
+  .scroll{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:.8rem}
+  th,td{text-align:right;padding:6px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+  th:first-child,td:first-child{text-align:left}
+  thead th{color:var(--muted);font-weight:600;font-size:.72rem;text-transform:uppercase;letter-spacing:.04em}
+  td.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+  .pending{border:1px dashed var(--line);border-radius:10px;padding:14px 16px;color:var(--muted);
+    font-size:.84rem;background:var(--surface-2)}
+
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:13px;box-shadow:var(--shadow);overflow:hidden}
+  .card-top{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:13px 16px 11px;border-bottom:1px solid var(--line)}
+  .badge{font-size:.7rem;font-weight:650;letter-spacing:.03em;padding:3px 8px;border-radius:6px;text-transform:uppercase}
+  .b-action_prediction{background:color-mix(in srgb,var(--act) 15%,transparent);color:var(--act)}
+  .b-test_prediction{background:color-mix(in srgb,var(--cond) 15%,transparent);color:var(--cond)}
+  .b-multiturn_action{background:color-mix(in srgb,var(--label) 16%,transparent);color:var(--label)}
+  .qid{font-family:var(--mono);font-size:.7rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;
+    white-space:nowrap;flex:1;min-width:80px}
+  .tag{font-size:.7rem;padding:2px 7px;border-radius:5px;background:var(--surface-2);color:var(--muted)}
+  .tag.warn{background:var(--warn-bg);color:var(--warn);font-weight:600}
+  .card-body{padding:14px 16px}
+  .cap{font-size:.74rem;color:var(--muted);margin:0 0 8px}
+
+  .trace{font-family:var(--mono);font-size:.775rem;line-height:1.5;border:1px solid var(--line);border-radius:9px;
+    background:var(--surface-2);overflow-x:auto;max-height:340px;overflow-y:auto}
+  .ev{display:grid;grid-template-columns:16px 118px 62px 1fr;gap:9px;align-items:baseline;padding:2.5px 12px;
+    border-left:3px solid transparent;white-space:nowrap}
+  .ev+.ev{border-top:1px solid color-mix(in srgb,var(--line) 55%,transparent)}
+  .ev .rl{font-weight:700;text-align:center} .ev .ti{color:var(--muted)} .ev .rs{color:var(--muted);font-size:.72rem}
+  .ev .vl{white-space:pre-wrap;word-break:break-word}
+  .ev.Condition{border-left-color:var(--cond)} .ev.Condition .rl{color:var(--cond)}
+  .ev.Action{border-left-color:var(--act)} .ev.Action .rl{color:var(--act)}
+  .ev.Label{border-left-color:var(--label)} .ev.Label .rl{color:var(--label)}
+  .ev.omit{grid-template-columns:1fr;color:var(--muted);font-style:italic;justify-items:center}
+  .flag{color:var(--warn);font-weight:600}
+
+  .q{margin:14px 0 9px;font-weight:600;font-size:.92rem}
+  .opts{display:flex;flex-direction:column;gap:6px}
+  .opt{display:flex;gap:10px;align-items:flex-start;padding:8px 11px;border:1px solid var(--line);border-radius:8px;
+    background:var(--surface);font-size:.87rem}
+  .opt .ltr{font-family:var(--mono);font-weight:700;color:var(--muted)}
+  .opt.null{border-style:dashed;color:var(--muted)}
+  .opt .check{margin-left:auto;color:var(--correct);font-weight:700;opacity:0;font-size:.8rem;white-space:nowrap}
+  .card.show .opt.correct{background:var(--correct-bg);border-color:var(--correct)}
+  .card.show .opt.correct .ltr{color:var(--correct)} .card.show .opt.correct .check{opacity:1}
+  .peek{margin-top:11px;font:inherit;font-size:.78rem;padding:6px 12px;border-radius:7px;cursor:pointer;
+    border:1px solid var(--line);background:var(--surface-2);color:var(--ink)}
+  .card.show .peek .p-show{display:none} .peek .p-hide{display:none} .card.show .peek .p-hide{display:inline}
+
+  .promptbox{margin-top:11px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2)}
+  .promptbox>summary{cursor:pointer;padding:9px 12px;font-size:.77rem;color:var(--accent-ink);font-weight:600;
+    list-style:none;display:flex;align-items:center;gap:7px}
+  .promptbox>summary::-webkit-details-marker{display:none}
+  .promptbox>summary::before{content:"▸";font-size:.7rem}
+  .promptbox[open]>summary::before{content:"▾"}
+  .promptwrap{padding:0 12px 12px;position:relative}
+  .promptnote{font-size:.7rem;color:var(--muted);margin:0 0 8px;max-width:64ch}
+  .prompt{font-family:var(--mono);font-size:.72rem;line-height:1.5;white-space:pre-wrap;word-break:break-word;margin:0;
+    background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:12px;max-height:400px;overflow:auto}
+  .prompt .r{font-weight:700} .prompt .r.Condition{color:var(--cond)} .prompt .r.Action{color:var(--act)} .prompt .r.Label{color:var(--label)}
+  .prompt .ans{color:var(--muted)}
+  .copy{position:absolute;top:8px;right:20px;font:inherit;font-size:.68rem;padding:4px 9px;border-radius:6px;cursor:pointer;
+    border:1px solid var(--line);background:var(--surface-2);color:var(--ink)}
+  .copy.ok{color:var(--correct);border-color:var(--correct)}
+
+  .meta{margin-top:13px;padding-top:12px;border-top:1px dashed var(--line);display:flex;flex-direction:column;gap:7px}
+  .kv{display:flex;flex-wrap:wrap;gap:6px}
+  .kv .k{font-size:.68rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);align-self:center}
+  .pill{font-family:var(--mono);font-size:.72rem;padding:2px 8px;border-radius:6px;background:var(--surface-2);
+    color:var(--ink);border:1px solid var(--line)}
+  .meta .hidkey{filter:blur(4px)} .card.show .meta .hidkey{filter:none;color:var(--correct)}
+  .kdp{font-family:var(--mono);font-size:.72rem;color:var(--muted);word-break:break-word}
+
+  .chain{border:1px solid var(--line);border-radius:13px;background:color-mix(in srgb,var(--label) 5%,var(--surface));
+    padding:12px 12px 4px;display:flex;flex-direction:column;gap:11px;box-shadow:var(--shadow)}
+  .chain-h{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:2px 4px;font-size:.8rem;color:var(--muted)}
+  .chain-h .cid{font-family:var(--mono);color:var(--label);font-weight:650}
+  .chain .card{border-left:3px solid var(--label)}
+  .turn{font-size:.7rem;font-weight:700;color:var(--label);background:color-mix(in srgb,var(--label) 14%,transparent);
+    padding:3px 8px;border-radius:6px}
+  .prior{font-family:var(--mono);font-size:.72rem;color:var(--muted)}
+  @media (max-width:560px){.ev{grid-template-columns:14px 96px 1fr}.ev .rs{display:none}}
+  @media (prefers-reduced-motion:no-preference){.card,.chip,.copy{transition:background .15s,border-color .15s}}
+</style>
+
+<header>
+  <div class="bar">
+    <div class="titlerow"><h1>Event-stream QA · trace inspector</h1><span class="sub" id="tally"></span></div>
+    <div class="controls">
+      <div class="chips" id="taskchips" role="group" aria-label="Filter by task">
+        <button class="chip" data-task="all" aria-pressed="true">All</button>
+        <button class="chip" data-task="action" aria-pressed="false">Action</button>
+        <button class="chip" data-task="test" aria-pressed="false">Test</button>
+        <button class="chip" data-task="multiturn" aria-pressed="false">Multi-turn</button>
+      </div>
+      <input class="search" id="search" type="search" placeholder="search traces, options, qa_id…" aria-label="Search">
+      <label class="rev"><input type="checkbox" id="revall"> Reveal answers</label>
+    </div>
+    <div class="legend">
+      <span><span class="dot" style="background:var(--cond)"></span><b>[Condition]</b> measurement</span>
+      <span><span class="dot" style="background:var(--act)"></span><b>[Action]</b> intervention</span>
+      <span><span class="dot" style="background:var(--label)"></span><b>[Label]</b> inference</span>
+      <span>· observed ground truth · null option always last &amp; never correct</span>
+    </div>
+  </div>
+</header>
+<main id="app"></main>
+
+<script>
+const DATA = __DATA__;
+const app = document.getElementById('app');
+const evRe = /^\[(Condition|Action|Label)\]\s+(\d{4}-\d{2}-\d{2} \d{2}:\d{2})\s+\((\w+)\)\s+—\s+(.*)$/;
+const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function renderTrace(vig){
+  const lines=vig.split('\n'), rows=[];
+  for(let i=1;i<lines.length;i++){
+    const ln=lines[i];
+    if(ln.includes('omitted')){rows.push(`<div class="ev omit">${esc(ln.trim())}</div>`);continue;}
+    const m=ln.match(evRe); if(!m){if(ln.trim())rows.push(`<div class="ev omit">${esc(ln)}</div>`);continue;}
+    const [,role,time,res,val]=m;
+    const v=esc(val).replace(/\[(abnormal|Ab|H|L)\]/gi,'<span class="flag">[$1]</span>');
+    rows.push(`<div class="ev ${role}"><span class="rl">${role[0]}</span><span class="ti tnum">${esc(time)}</span>`+
+      `<span class="rs">${esc(res)}</span><span class="vl">${v}</span></div>`);
+  }
+  return `<div class="trace">${rows.join('')}</div>`;
+}
+
+// EXACT prompt body the model receives (matches tte/eval/grade.render_mcq_prompt).
+function promptText(it){
+  const opts=Object.keys(it.options).sort().map(L=>`${L}. ${it.options[L]}`).join('\n');
+  return `${it.vignette}\n\n${it.question}\n\n${opts}\n\nAnswer with the single letter of the best option.`;
+}
+function promptHTML(txt){
+  return esc(txt)
+    .replace(/\[(Condition|Action|Label)\]/g,'<span class="r $1">[$1]</span>')
+    .replace(/(Answer with the single letter of the best option\.)/,'<span class="ans">$1</span>');
+}
+
+function optRows(it){
+  const letters=Object.keys(it.options).sort(), last=letters[letters.length-1];
+  return letters.map(L=>{
+    const isC=L===it.correct_answer,isNull=L===last;
+    return `<div class="opt ${isC?'correct':''} ${isNull?'null':''}"><span class="ltr">${L}</span>`+
+      `<span>${esc(it.options[L])}</span><span class="check">✓ observed next</span></div>`;
+  }).join('');
+}
+function metaFooter(it){
+  const g=it.metadata.grader||{};
+  const kdp=(it.key_data_points||[]).map(esc).join(' · ');
+  return `<div class="meta"><div class="kv"><span class="k">t₀</span><span class="pill">${esc(it.metadata.t0||'')}</span>`+
+    `<span class="k">source_ids</span><span class="pill">${esc(JSON.stringify(it.metadata.source_event_ids||[]))}</span>`+
+    `<span class="k">correct_key</span><span class="pill hidkey">${esc(g.correct_action_key||'')}</span>`+
+    `<span class="k">grader</span><span class="pill">${esc(g.source||'')}</span></div>`+
+    `<div class="kdp"><b>key_data_points:</b> ${kdp}</div></div>`;
+}
+function card(it,chain){
+  const badge='b-'+it.task_id;
+  const tags=(it.tags||[]).map(t=>`<span class="tag ${t.includes('⚠')?'warn':''}">${esc(t)}</span>`).join('');
+  const turn=chain?`<span class="turn">Turn ${it.metadata.turn_index}</span>`:'';
+  const prior=chain&&it.metadata.prior_action_keys&&it.metadata.prior_action_keys.length
+    ?`<div class="prior">↩ revealed so far: ${it.metadata.prior_action_keys.map(esc).join(' → ')}</div>`:'';
+  const el=document.createElement('article');
+  el.className='card';
+  el.dataset.task=it.task_id==='test_prediction'?'test':(it.task_id==='multiturn_action'?'multiturn':'action');
+  el.dataset.text=(it.qa_id+' '+it.vignette+' '+Object.values(it.options).join(' ')).toLowerCase();
+  el.innerHTML=
+    `<div class="card-top">${turn}<span class="badge ${badge}">${it.task_id.replace('_',' ')}</span>`+
+    `<span class="qid" title="${esc(it.qa_id)}">${esc(it.qa_id)}</span>${tags}</div>`+
+    `<div class="card-body"><p class="cap">Role-tagged timeline up to t₀ — the model sees only this. Answer hidden until revealed.</p>`+
+    renderTrace(it.vignette)+prior+
+    `<p class="q">${esc(it.question)}</p><div class="opts">${optRows(it)}</div>`+
+    `<button class="peek" aria-expanded="false"><span class="p-show">Show answer</span><span class="p-hide">Hide answer</span></button>`+
+    `<details class="promptbox"><summary>Exact model prompt (verbatim)</summary><div class="promptwrap">`+
+      `<button class="copy">Copy</button>`+
+      `<p class="promptnote">The literal user-message body sent to the model (from <code>grade.render_mcq_prompt</code>). vLLM wraps this in the Qwen3 chat template; <code>enable_thinking</code> toggles the reasoning block. No system prompt, no role glossary.</p>`+
+      `<pre class="prompt">${promptHTML(promptText(it))}</pre></div></details>`+
+    metaFooter(it)+`</div>`;
+  const btn=el.querySelector('.peek');
+  btn.addEventListener('click',()=>btn.setAttribute('aria-expanded',el.classList.toggle('show')));
+  const cp=el.querySelector('.copy');
+  cp.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(promptText(it));cp.textContent='Copied ✓';cp.classList.add('ok');setTimeout(()=>{cp.textContent='Copy';cp.classList.remove('ok')},1400);}catch(e){cp.textContent='Copy failed';}});
+  return el;
+}
+function h(txt){const d=document.createElement('div');d.className='group-h';d.textContent=txt;return d;}
+
+function scalingPanel(){
+  const p=document.createElement('section'); p.className='panel'; p.dataset.task='all';
+  if(!DATA.scaling || !DATA.scaling.rows || !DATA.scaling.rows.length){
+    p.innerHTML=`<h2>Qwen3 scaling results</h2><div class="pending">${esc(DATA.scaling&&DATA.scaling.status||'Sweep not yet complete — this panel fills in once tte/data/eval/scaling_summary.csv exists.')}</div>`;
+    return p;
+  }
+  const cols=DATA.scaling.columns, rows=DATA.scaling.rows;
+  const thead='<tr>'+cols.map(c=>`<th>${esc(c)}</th>`).join('')+'</tr>';
+  const body=rows.map(r=>'<tr>'+cols.map((c,i)=>`<td class="${i?'num':''}">${esc(r[c])}</td>`).join('')+'</tr>').join('');
+  p.innerHTML=`<h2>Qwen3 scaling results</h2><p>${esc(DATA.scaling.note||'')}</p>`+
+    `<div class="scroll"><table><thead>${thead}</thead><tbody>${body}</tbody></table></div>`;
+  return p;
+}
+
+function build(){
+  app.appendChild(scalingPanel());
+  app.appendChild(h('Action · next intervention')); DATA.action.forEach(it=>app.appendChild(card(it)));
+  app.appendChild(h('Test · next lab / measurement')); DATA.test.forEach(it=>app.appendChild(card(it)));
+  app.appendChild(h('Multi-turn · action chains (coherence over time)'));
+  DATA.chains.forEach(ch=>{
+    const w=document.createElement('div'); w.className='chain'; w.dataset.task='multiturn';
+    w.innerHTML=`<div class="chain-h"><span class="cid">chain ${esc(ch[0].metadata.chain_id.slice(0,8))}</span>`+
+      `<span>${ch.length} turns · each turn reveals the prior action and advances t₀</span></div>`;
+    ch.forEach(it=>w.appendChild(card(it,true))); app.appendChild(w);
+  });
+  document.getElementById('tally').textContent=
+    `${DATA.action.length} action · ${DATA.test.length} test · ${DATA.chains.length} chains · MIMIC-IV demo (open access)`;
+}
+build();
+
+let curTask='all', curQ='';
+function apply(){
+  const q=curQ.trim().toLowerCase();
+  document.querySelectorAll('.card').forEach(c=>{
+    const okT=curTask==='all'||c.dataset.task===curTask, okQ=!q||(c.dataset.text||'').includes(q);
+    c.style.display=(okT&&okQ)?'':'none';
+  });
+  document.querySelectorAll('.chain').forEach(ch=>{
+    const vis=[...ch.querySelectorAll('.card')].some(c=>c.style.display!=='none');
+    ch.style.display=(curTask==='all'||curTask==='multiturn')&&vis?'':'none';
+  });
+  document.querySelectorAll('.panel').forEach(p=>p.style.display=(curTask==='all')?'':'none');
+  document.querySelectorAll('.group-h').forEach(hh=>{
+    let n=hh.nextElementSibling,vis=false;
+    while(n&&!n.classList.contains('group-h')){if(n.style.display!=='none'){vis=true;break;}n=n.nextElementSibling;}
+    hh.style.display=vis?'':'none';
+  });
+}
+document.getElementById('taskchips').addEventListener('click',e=>{
+  const b=e.target.closest('.chip'); if(!b)return; curTask=b.dataset.task;
+  document.querySelectorAll('#taskchips .chip').forEach(c=>c.setAttribute('aria-pressed',c===b)); apply();
+});
+document.getElementById('search').addEventListener('input',e=>{curQ=e.target.value;apply();});
+document.getElementById('revall').addEventListener('change',e=>{
+  document.querySelectorAll('.card').forEach(c=>{c.classList.toggle('show',e.target.checked);
+    const b=c.querySelector('.peek'); if(b)b.setAttribute('aria-expanded',e.target.checked);});
+});
+</script>
