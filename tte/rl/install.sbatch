@@ -2,7 +2,7 @@
 #SBATCH --job-name=tte-rl-install
 #SBATCH --partition=mit_normal_gpu
 #SBATCH --account=mit_general
-#SBATCH --gres=gpu:h100:1
+#SBATCH --gres=gpu:h200:1
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=64G
 #SBATCH --time=02:00:00
