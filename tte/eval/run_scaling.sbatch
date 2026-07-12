@@ -28,8 +28,9 @@ mkdir -p "$HF_HOME" tte/data/eval
 # sample, so disable the FlashInfer sampler → vLLM uses the native PyTorch sampler.
 export VLLM_USE_FLASHINFER_SAMPLER=0
 
-# Ensure the GPU eval deps (vLLM) are present in the project venv (one-time; cached).
-uv sync --extra eval
+# Ensure the GPU eval deps (vLLM) are present — ADDITIVE install, not `uv sync`, which
+# would prune dev deps (pytest) from the shared /home venv.
+uv pip install -e '.[eval]'
 # torchcodec (a vLLM video dep) dlopen's FFmpeg libs that aren't on the GPU nodes and
 # raises OSError — which slips past vLLM's `except ImportError` guard and kills the
 # whole import. We do text-only eval, so remove it: the import then becomes a caught

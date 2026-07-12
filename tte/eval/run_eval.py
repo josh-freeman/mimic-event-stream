@@ -89,7 +89,7 @@ def main() -> None:
             args.model, enable_thinking=(mode == "think"),
             tensor_parallel_size=args.tensor_parallel_size,
         )
-        records = [grade.grade_item(it, scorer) for it in items]
+        records = grade.grade_items(items, scorer)
         preds_path = out / f"preds_{_slug(args.model)}_{mode}.jsonl"
         with preds_path.open("w") as f:
             for r in records:

@@ -55,6 +55,15 @@ def test_grade_item_correct_and_incorrect():
     assert rec2["predicted"] == "B" and not rec2["is_correct"]
 
 
+def test_grade_items_batch_fallback_matches_single():
+    items = [_item("a", {"A": "x", "B": "y"}, "A"), _item("b", {"A": "x", "B": "y"}, "B")]
+    scorer = StubScorer({"VIG-b": "B"})  # stub has no score_letters_batch → fallback path
+    batch = grade.grade_items(items, scorer)
+    single = [grade.grade_item(it, scorer) for it in items]
+    assert batch == single
+    assert batch[0]["predicted"] == "A" and batch[1]["predicted"] == "B"
+
+
 def test_aggregate_per_item_and_majority():
     items = [
         _item("a", {"A": "x", "B": "y"}, "A"),

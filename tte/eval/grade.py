@@ -47,12 +47,8 @@ def predict(scores: dict[str, float]) -> str:
     return max(sorted(scores), key=lambda L: scores[L])
 
 
-def grade_item(item: dict, scorer: LetterScorer) -> dict:
-    """Score one item and return a per-item prediction record (no vignette → but the
-    caller decides where to persist; this dict omits row-level prose except ids)."""
-    letters = [L for L, _ in option_items(item)]
-    prompt = render_mcq_prompt(item)
-    scores = scorer.score_letters(prompt, letters)
+def _record(item: dict, scores: dict[str, float]) -> dict:
+    """Build a per-item prediction record from its scored options (no row prose)."""
     pred = predict(scores)
     meta = item.get("metadata")
     if isinstance(meta, str):
@@ -68,6 +64,25 @@ def grade_item(item: dict, scorer: LetterScorer) -> dict:
         "is_correct": bool(pred == item["correct_answer"]),
         "scores": {L: round(float(s), 6) for L, s in scores.items()},
     }
+
+
+def grade_item(item: dict, scorer: LetterScorer) -> dict:
+    """Score one item and return a per-item prediction record."""
+    letters = [L for L, _ in option_items(item)]
+    return _record(item, scorer.score_letters(render_mcq_prompt(item), letters))
+
+
+def grade_items(items: list[dict], scorer: LetterScorer) -> list[dict]:
+    """Grade a batch of items. Uses the scorer's `score_letters_batch` (one vLLM
+    generate() over all prompts — the fast path) when available, else falls back to
+    per-item scoring (stub scorers in tests). Records preserve item order."""
+    prompts = [render_mcq_prompt(it) for it in items]
+    letters = [[L for L, _ in option_items(it)] for it in items]
+    if hasattr(scorer, "score_letters_batch"):
+        scores_list = scorer.score_letters_batch(prompts, letters)
+    else:
+        scores_list = [scorer.score_letters(p, ls) for p, ls in zip(prompts, letters)]
+    return [_record(it, sc) for it, sc in zip(items, scores_list)]
 
 
 def _majority_accuracy(records: list[dict]) -> float:

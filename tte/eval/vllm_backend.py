@@ -50,26 +50,34 @@ class VLLMLetterScorer:
             enable_thinking=self.enable_thinking,
         )
 
-    def score_letters(self, prompt: str, letters: list[str]) -> dict[str, float]:
-        from vllm import SamplingParams
-
-        base = self._chat_prompt(prompt)
-        if self.enable_thinking:
-            # 1) produce the reasoning deterministically, 2) score the answer letter.
-            think = self.llm.generate(
-                [base],
-                SamplingParams(temperature=0.0, max_tokens=self.max_think_tokens),
-            )
-            reasoning = think[0].outputs[0].text
-            base = base + reasoning
-        out = self.llm.generate(
-            [base],
-            SamplingParams(temperature=0.0, max_tokens=1, logprobs=self.top_logprobs),
-        )
-        top = out[0].outputs[0].logprobs[0]  # {token_id: Logprob}
-        scores: dict[str, float] = {L: _NEG for L in letters}
-        for tid, lp in top.items():
+    def _letter_scores(self, logprobs: dict, letters: list[str]) -> dict[str, float]:
+        scores = {L: _NEG for L in letters}
+        for tid, lp in (logprobs or {}).items():
             tok = self.tok.decode([tid]).strip()
             if tok in scores and lp.logprob > scores[tok]:
                 scores[tok] = lp.logprob
         return scores
+
+    def score_letters_batch(
+        self, prompts: list[str], letters_list: list[list[str]]
+    ) -> list[dict[str, float]]:
+        """Score ALL prompts in one (or two) batched generate() calls — vLLM's
+        continuous batching makes this orders of magnitude faster than per-item."""
+        from vllm import SamplingParams
+
+        bases = [self._chat_prompt(p) for p in prompts]
+        if self.enable_thinking:
+            # 1) generate every reasoning in ONE batched call, 2) score the answers.
+            think = self.llm.generate(
+                bases, SamplingParams(temperature=0.0, max_tokens=self.max_think_tokens)
+            )
+            bases = [b + o.outputs[0].text for b, o in zip(bases, think)]
+        outs = self.llm.generate(
+            bases,
+            SamplingParams(temperature=0.0, max_tokens=1, logprobs=self.top_logprobs),
+        )
+        return [self._letter_scores(o.outputs[0].logprobs[0], ls)
+                for o, ls in zip(outs, letters_list)]
+
+    def score_letters(self, prompt: str, letters: list[str]) -> dict[str, float]:
+        return self.score_letters_batch([prompt], [letters])[0]
