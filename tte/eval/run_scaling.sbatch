@@ -23,6 +23,11 @@ set -euo pipefail
 export HF_HOME=/orcd/pool/007/joshinou/hf_cache
 mkdir -p "$HF_HOME" tte/data/eval
 
+# FlashInfer JIT-compiles its sampling kernel at warmup, which fails to build on these
+# nodes and crashes engine startup. We grade greedily (temp 0, logprobs) and never
+# sample, so disable the FlashInfer sampler → vLLM uses the native PyTorch sampler.
+export VLLM_USE_FLASHINFER_SAMPLER=0
+
 # Ensure the GPU eval deps (vLLM) are present in the project venv (one-time; cached).
 uv sync --extra eval
 # torchcodec (a vLLM video dep) dlopen's FFmpeg libs that aren't on the GPU nodes and
