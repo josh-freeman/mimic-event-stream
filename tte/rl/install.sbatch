@@ -35,8 +35,14 @@ if ! grep -q "mooncake-transfer-engine==" pyproject.toml; then
   sed -i '/^override-dependencies = \[/a\    "mooncake-transfer-engine==0.3.8.post1",' pyproject.toml
 fi
 grep -n "mooncake-transfer-engine==" pyproject.toml || { echo "ERROR: mooncake override not applied"; exit 1; }
+# Use a uv-MANAGED Python, not the system /usr/bin/python3.12 which has no dev headers
+# (only python3.6 headers exist on this cluster). vLLM/Triton JIT-compiles CUDA helpers
+# needing Python.h at runtime; managed python-build-standalone ships those headers.
+export UV_PYTHON_PREFERENCE=only-managed
+uv python install 3.12
+rm -rf .venv    # recreate the venv on the managed interpreter (old one was on system py)
 # Drop --all-extras (it pulls the whole benchmark-env catalogue we don't need); keep flash-attn.
-uv sync --extra flash-attn
+uv sync --extra flash-attn --python 3.12
 # Install our environment into prime-rl's venv (editable, points at the repo copy).
 uv pip install -e "$ENV_SRC"
 uv run python -c "import mimic_action, verifiers; print('mimic_action + verifiers import OK')"

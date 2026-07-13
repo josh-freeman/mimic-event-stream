@@ -19,6 +19,15 @@ CFG=$HOME/mimic-event-stream/tte/rl/configs/grpo_1.7b.toml
 cd "$PRL"
 echo "[$(date -Is)] rl train on $(hostname); smoke=${SMOKE:-0}"
 
+# vLLM/Triton JIT-compiles CUDA helpers at startup and needs Python.h; uv's standalone
+# Python keeps headers under its own include dir, not on the default compiler path →
+# "fatal error: Python.h: No such file or directory" and the inference server dies.
+PYINC=$(uv run python -c 'import sysconfig; print(sysconfig.get_path("include"))' 2>/dev/null)
+export CPATH="${PYINC}${CPATH:+:$CPATH}"
+export C_INCLUDE_PATH="${PYINC}${C_INCLUDE_PATH:+:$C_INCLUDE_PATH}"
+export WANDB_MODE=offline    # no wandb account wired up; avoid the duplicate-run 409 churn
+echo "CPATH=$CPATH"
+
 [[ -f "$PRL/INSTALL_STATUS" ]] || { echo "ERROR: prime-rl not installed (run install.sbatch)"; exit 1; }
 [[ -f /orcd/pool/007/joshinou/tte_rl_data/PREP_STATUS ]] || { echo "ERROR: split not prepped (run prep.sbatch)"; exit 1; }
 
