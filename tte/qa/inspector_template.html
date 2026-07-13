@@ -151,6 +151,18 @@
   .meta .hidkey{filter:blur(4px)} .card.show .meta .hidkey{filter:none;color:var(--correct)}
   .kdp{font-family:var(--mono);font-size:.72rem;color:var(--muted);word-break:break-word}
 
+  /* ---- solving traces ---- */
+  .trace-card{background:var(--surface);border:1px solid var(--line);border-radius:13px;box-shadow:var(--shadow);overflow:hidden}
+  .tc-top{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:12px 16px 10px;border-bottom:1px solid var(--line)}
+  .verdict{font-size:.72rem;font-weight:700;padding:3px 9px;border-radius:6px;white-space:nowrap}
+  .verdict.ok{background:var(--correct-bg);color:var(--correct)}
+  .verdict.no{background:var(--warn-bg);color:var(--warn)}
+  .tc-body{padding:14px 16px}
+  .reasoning{font-family:var(--mono);font-size:.75rem;line-height:1.55;white-space:pre-wrap;word-break:break-word;
+    background:var(--surface-2);border:1px solid var(--line);border-radius:9px;padding:12px 13px;max-height:440px;overflow:auto;margin:0}
+  .tc-answer{font-size:.86rem;margin-top:11px}
+  .tc-answer .pick{font-family:var(--mono);font-weight:700}
+
   .chain{border:1px solid var(--line);border-radius:13px;background:color-mix(in srgb,var(--label) 5%,var(--surface));
     padding:12px 12px 4px;display:flex;flex-direction:column;gap:11px;box-shadow:var(--shadow)}
   .chain-h{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:2px 4px;font-size:.8rem;color:var(--muted)}
@@ -169,6 +181,7 @@
     <div class="controls">
       <div class="chips" id="taskchips" role="group" aria-label="Filter by task">
         <button class="chip" data-task="all" aria-pressed="true">All</button>
+        <button class="chip" data-task="trace" aria-pressed="false">Traces</button>
         <button class="chip" data-task="action" aria-pressed="false">Action</button>
         <button class="chip" data-task="test" aria-pressed="false">Test</button>
         <button class="chip" data-task="multiturn" aria-pressed="false">Multi-turn</button>
@@ -264,6 +277,41 @@ function card(it,chain){
 }
 function h(txt){const d=document.createElement('div');d.className='group-h';d.textContent=txt;return d;}
 
+function traceCard(t){
+  const el=document.createElement('article'); el.className='trace-card'; el.dataset.task='trace';
+  el.dataset.text=(t.qa_id+' '+(t.reasoning||'')+' '+Object.values(t.options||{}).join(' ')).toLowerCase();
+  const badge='b-'+t.task_id;
+  const verdict=t.is_correct?`<span class="verdict ok">✓ correct</span>`:`<span class="verdict no">✗ wrong</span>`;
+  const opts=Object.keys(t.options).sort().map(L=>{
+    const isC=L===t.correct_answer, isP=L===t.predicted;
+    const mk=(isC?'✓ correct':'')+(isP?(isC?' · ':'')+'← model':'');
+    return `<div class="opt ${isC?'correct':''}"><span class="ltr">${L}</span><span>${esc(t.options[L])}</span>`+
+      `<span class="check" style="opacity:1;color:${isC?'var(--correct)':'var(--muted)'}">${esc(mk)}</span></div>`;
+  }).join('');
+  el.innerHTML=
+    `<div class="tc-top">${verdict}<span class="badge ${badge}">${t.task_id.replace('_',' ')}</span>`+
+    `<span class="qid" title="${esc(t.qa_id)}">${esc(t.qa_id)}</span>`+
+    `<span class="tag">${t.reasoning_tokens||0} reasoning tokens</span></div>`+
+    `<div class="tc-body"><p class="q">${esc(t.question)}</p><div class="opts">${opts}</div>`+
+    `<details open class="promptbox"><summary>Model reasoning (the &lt;think&gt; block)</summary><div class="promptwrap">`+
+      `<pre class="reasoning">${esc(t.reasoning||t.answer_tail||'(model gave no explicit reasoning)')}</pre></div></details>`+
+    `<p class="tc-answer">Model answered <span class="pick">${esc(t.predicted||'?')}</span> · correct is `+
+      `<span class="pick">${esc(t.correct_answer)}</span> ${t.is_correct?'✓':'✗'}</p>`+
+    `<details class="promptbox"><summary>Vignette the model was shown</summary><div class="promptwrap">`+
+      `<pre class="prompt">${promptHTML(t.vignette||'')}</pre></div></details></div>`;
+  return el;
+}
+function tracesSection(){
+  const T=DATA.traces; if(!T||!T.traces||!T.traces.length) return null;
+  const n=T.traces.length, ok=T.traces.filter(t=>t.is_correct).length;
+  const frag=document.createDocumentFragment();
+  const h=document.createElement('div'); h.className='group-h';
+  h.textContent=`Model solving traces · ${T.model||'model'} · thinking mode — ${ok}/${n} correct`;
+  frag.appendChild(h);
+  T.traces.forEach(t=>frag.appendChild(traceCard(t)));
+  return frag;
+}
+
 // Accuracy vs Qwen3 size — think mode, MIMIC-full, one line per task + baseline floor.
 function scalingChartSVG(rows, cols){
   const sizeCols=cols.filter(c=>/^[0-9.]+B$/.test(c));
@@ -329,6 +377,7 @@ function scalingPanel(){
 
 function build(){
   app.appendChild(scalingPanel());
+  const ts=tracesSection(); if(ts) app.appendChild(ts);
   app.appendChild(h('Action · next intervention')); DATA.action.forEach(it=>app.appendChild(card(it)));
   app.appendChild(h('Test · next lab / measurement')); DATA.test.forEach(it=>app.appendChild(card(it)));
   app.appendChild(h('Multi-turn · action chains (coherence over time)'));
@@ -353,6 +402,10 @@ function apply(){
   document.querySelectorAll('.chain').forEach(ch=>{
     const vis=[...ch.querySelectorAll('.card')].some(c=>c.style.display!=='none');
     ch.style.display=(curTask==='all'||curTask==='multiturn')&&vis?'':'none';
+  });
+  document.querySelectorAll('.trace-card').forEach(c=>{
+    const okT=curTask==='all'||curTask==='trace', okQ=!q||(c.dataset.text||'').includes(q);
+    c.style.display=(okT&&okQ)?'':'none';
   });
   document.querySelectorAll('.panel').forEach(p=>p.style.display=(curTask==='all')?'':'none');
   document.querySelectorAll('.group-h').forEach(hh=>{

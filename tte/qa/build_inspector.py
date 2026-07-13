@@ -98,12 +98,20 @@ def _scaling() -> dict:
                     f"{len(rows)} aggregate rows; majority = trivial-classifier floor."}
 
 
+def _traces() -> dict:
+    """Model solving traces (from tte.eval.dump_traces), or {} if not generated yet."""
+    p = _DATA / "eval" / "traces.json"
+    if not p.exists():
+        return {}
+    return json.loads(p.read_text())
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--out", required=True)
-    ap.add_argument("--n-action", type=int, default=12)
-    ap.add_argument("--n-test", type=int, default=10)
-    ap.add_argument("--n-chains", type=int, default=3)
+    ap.add_argument("--n-action", type=int, default=6)   # trimmed — traces are the focus
+    ap.add_argument("--n-test", type=int, default=4)
+    ap.add_argument("--n-chains", type=int, default=2)
     args = ap.parse_args()
     rng = random.Random(_SEED)
 
@@ -121,7 +129,8 @@ def main() -> None:
     for it in action + test + [t for ch in sel_chains for t in ch]:
         it["tags"] = _tags(it)
 
-    data = {"action": action, "test": test, "chains": sel_chains, "scaling": _scaling()}
+    data = {"action": action, "test": test, "chains": sel_chains,
+            "scaling": _scaling(), "traces": _traces()}
     blob = json.dumps(data, separators=(",", ":"))
     assert "</script>" not in blob
     html = _TEMPLATE.read_text().replace("__DATA__", blob)
