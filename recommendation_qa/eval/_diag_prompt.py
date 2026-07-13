@@ -20,7 +20,7 @@ MODEL = sys.argv[1] if len(sys.argv) > 1 else "Qwen/Qwen3-8B"
 
 def load_items(n=3):
     items = []
-    for p in sorted(glob.glob(str(_REPO / "tte/data/task*_*.jsonl"))):
+    for p in sorted(glob.glob(str(_REPO / "recommendation_qa/data/task*_*.jsonl"))):
         for line in open(p):
             items.append(json.loads(line))
             if len(items) >= n:

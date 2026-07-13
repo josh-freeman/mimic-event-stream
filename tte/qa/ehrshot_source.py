@@ -3,7 +3,7 @@
 EHRSHOT is OMOP-flat and access-controlled (~41M rows). We do ONE bounded pass, keep
 the first `n_patients` distinct patients' rows, cache them to Parquet (licensed →
 under pool / gitignored), and build role-tagged streams with the existing
-`stream_builder.ehrshot.build_ehrshot_stream`. The same `TEST_SPEC` pipeline then
+`mimic_event_stream.ehrshot.build_ehrshot_stream`. The same `TEST_SPEC` pipeline then
 produces items tagged `dataset=ehrshot` — an out-of-distribution generalization set.
 """
 from __future__ import annotations
@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from stream_builder.ehrshot import build_ehrshot_stream
+from mimic_event_stream.ehrshot import build_ehrshot_stream
 
 logger = logging.getLogger(__name__)
 

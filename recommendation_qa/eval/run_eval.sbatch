@@ -6,15 +6,15 @@
 #SBATCH --mem=64G
 #SBATCH -t 05:00:00
 #SBATCH -J qwen3_tte_eval
-#SBATCH -o tte/data/eval/slurm_%j.out
+#SBATCH -o recommendation_qa/data/eval/slurm_%j.out
 #
-# Qwen3-8B evaluation on the TTE QA benchmark (Task 3), both decoding modes.
+# Qwen3-8B evaluation on the recommendation QA benchmark (Task 3), both decoding modes.
 # Re-runnable end to end. Submit from the repo root:
 #
-#     sbatch tte/eval/run_eval.sbatch
+#     sbatch recommendation_qa/eval/run_eval.sbatch
 #
 # Optional env overrides (handy for a small dry run before the full JSONL exists):
-#     QA_GLOB=/path/to/tiny_qa.jsonl LIMIT=8 sbatch tte/eval/run_eval.sbatch
+#     QA_GLOB=/path/to/tiny_qa.jsonl LIMIT=8 sbatch recommendation_qa/eval/run_eval.sbatch
 #     MODEL=Qwen/Qwen3-8B  (scaling hook: 4B/8B/14B; 32B needs 2x L40S or AWQ)
 #
 set -euo pipefail
@@ -46,14 +46,14 @@ fi
 cd "${REPO_ROOT}" || { echo "cannot cd to REPO_ROOT=${REPO_ROOT}"; exit 1; }
 
 # --- Overridable parameters ------------------------------------------------ #
-QA_GLOB="${QA_GLOB:-tte/data/task*_*.jsonl}"
+QA_GLOB="${QA_GLOB:-recommendation_qa/data/task*_*.jsonl}"
 MODEL="${MODEL:-Qwen/Qwen3-8B}"
-OUT_DIR="${OUT_DIR:-tte/data/eval}"
+OUT_DIR="${OUT_DIR:-recommendation_qa/data/eval}"
 MAX_THINKING_TOKENS="${MAX_THINKING_TOKENS:-2048}"
 # BACKEND=vllm (default, run_eval.py) or hf (run_eval_hf.py — transformers only,
 # no vLLM/llguidance; slower but dependency-light).
 BACKEND="${BACKEND:-vllm}"
-if [[ "${BACKEND}" == "hf" ]]; then RUNNER="tte/eval/run_eval_hf.py"; else RUNNER="tte/eval/run_eval.py"; fi
+if [[ "${BACKEND}" == "hf" ]]; then RUNNER="recommendation_qa/eval/run_eval_hf.py"; else RUNNER="recommendation_qa/eval/run_eval.py"; fi
 
 EXTRA_ARGS=()
 if [[ -n "${LIMIT:-}" ]]; then
@@ -90,27 +90,27 @@ echo "[run_eval.sbatch] eval DONE. Aggregate summary -> ${OUT_DIR}/summary.csv"
 REPO_VENV="${REPO_ROOT}/.venv/bin/python"
 if [[ -x "${REPO_VENV}" ]]; then
   echo "[run_eval.sbatch] rendering figure + RESULTS.md ..."
-  "${REPO_VENV}" -m tte.eval.figure_results --eval-dir "${OUT_DIR}" || echo "  (figure step failed, non-fatal)"
-  "${REPO_VENV}" -m tte.eval.write_results_md --eval-dir "${OUT_DIR}" || echo "  (RESULTS.md step failed, non-fatal)"
+  "${REPO_VENV}" -m recommendation_qa.eval.figure_results --eval-dir "${OUT_DIR}" || echo "  (figure step failed, non-fatal)"
+  "${REPO_VENV}" -m recommendation_qa.eval.write_results_md --eval-dir "${OUT_DIR}" || echo "  (RESULTS.md step failed, non-fatal)"
 fi
 echo "[run_eval.sbatch] DONE."
 echo "  summary   -> ${OUT_DIR}/summary.csv"
 echo "  RESULTS   -> ${OUT_DIR}/RESULTS.md"
-echo "  figure    -> figures/fig_tte_eval.png"
+echo "  figure    -> figures/fig_reco_eval.png"
 echo "  predictions (gitignored) -> ${OUT_DIR}/predictions_{nonthinking,thinking}.jsonl"
 
 # --- Auto-commit the AGGREGATE results (self-healing if the session died) ------ #
 # Force-adds the commit-safe aggregates only (summary.csv + RESULTS.md are under
-# the gitignored tte/data/); NEVER the row-level predictions_*.jsonl. Local commit
+# the gitignored recommendation_qa/data/); NEVER the row-level predictions_*.jsonl. Local commit
 # only — no push (outward action left to a human). No-op if nothing changed.
 if [[ "${AUTO_COMMIT:-1}" == "1" ]]; then
   echo "[run_eval.sbatch] auto-committing aggregate results ..."
   git -C "${REPO_ROOT}" add -f "${OUT_DIR}/summary.csv" "${OUT_DIR}/RESULTS.md" 2>/dev/null || true
-  git -C "${REPO_ROOT}" add figures/fig_tte_eval.png figures/fig_tte_eval.pdf 2>/dev/null || true
+  git -C "${REPO_ROOT}" add figures/fig_reco_eval.png figures/fig_reco_eval.pdf 2>/dev/null || true
   if ! git -C "${REPO_ROOT}" diff --cached --quiet 2>/dev/null; then
-    git -C "${REPO_ROOT}" commit -q -m "results(tte): Qwen3-8B eval on TTE QA benchmark (${MODEL##*/}, both modes)
+    git -C "${REPO_ROOT}" commit -q -m "results(reco): Qwen3-8B eval on recommendation QA benchmark (${MODEL##*/}, both modes)
 
-Aggregate accuracies (summary.csv + RESULTS.md) + fig_tte_eval.png from the
+Aggregate accuracies (summary.csv + RESULTS.md) + fig_reco_eval.png from the
 option-logprob eval (backend=${BACKEND}). Row-level predictions stay gitignored.
 
 Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>" \

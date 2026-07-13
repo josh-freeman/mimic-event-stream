@@ -1,11 +1,11 @@
 """Oracle unit tests for C1 (AKI-RRT) eligibility — hand-built timelines, literal
 expected outputs. No MIMIC data required. Thresholds per KDIGO 2012 (see
-tte/eligibility/c1_aki_rrt.py for citations)."""
+recommendation_qa/eligibility/c1_aki_rrt.py for citations)."""
 from datetime import datetime
 
 import pytest
 
-from tte.eligibility.c1_aki_rrt import (
+from recommendation_qa.eligibility.c1_aki_rrt import (
     AKIStage,
     RRT_PROCEDURE_ITEMIDS,
     c1_eligible,

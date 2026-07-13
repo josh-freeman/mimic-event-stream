@@ -9,7 +9,7 @@ in a single streaming pass; the sample size is reported.
 Run:
     WMB_MIMIC4_DEMO_DIR=/path/to/mimic4_demo \
     EHRSHOT_CSV=/path/to/EHRSHOT_ASSETS/data/ehrshot.csv \
-    python -m stream_builder.descriptive_stats
+    python -m mimic_event_stream.descriptive_stats
 """
 from __future__ import annotations
 

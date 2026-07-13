@@ -14,8 +14,8 @@ import argparse
 import logging
 from pathlib import Path
 
-from stream_builder.duckdb_loader import DuckDBLoader, _FACT_TABLES, sample_icu_subjects
-from stream_builder.loaders import DemoLoader
+from mimic_event_stream.duckdb_loader import DuckDBLoader, _FACT_TABLES, sample_icu_subjects
+from mimic_event_stream.loaders import DemoLoader
 
 from . import io as _io
 from .multiturn import generate_chains

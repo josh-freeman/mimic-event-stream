@@ -26,7 +26,7 @@ The graded triple is computed from rules/observed events — never an LLM (§4).
 Generate items around the three cohorts' decision points (t₀ per Task 2 / the
 phenotype inventory), because that is where "what to check next" is clinically
 loaded. The candidate test vocabulary per cohort (verified itemids in
-`tte/PHENOTYPE_INVENTORY.md`):
+`recommendation_qa/PHENOTYPE_INVENTORY.md`):
 
 | Cohort | t₀ | Candidate tests (itemid) |
 |---|---|---|
@@ -65,15 +65,15 @@ frequency (tie-break by itemid), + the null "no test now". Seed any sampling fro
 `case_id` so items are stable (§6).
 
 ## Deliverables
-- `tte/qa/task1_test_recommendation.py` — builder: `build_test_reco_qa(stream, t0,
+- `recommendation_qa/qa/task1_test_recommendation.py` — builder: `build_test_reco_qa(stream, t0,
   cohort, dataset, regime)` returning the schema dict (§5). Pure; imports the
   eligibility/vocab helpers, no LLM in the graded path.
-- `tte/qa/test_vocab.py` — the per-cohort test itemid→option-label maps (sourced).
+- `recommendation_qa/qa/test_vocab.py` — the per-cohort test itemid→option-label maps (sourced).
 - `tests/test_task1.py` — oracle units: rule boundaries (KDIGO→creatinine,
   lactate>2→repeat lactate), observed-next picks the right event, leakage (no
   post-t₀ event leaks into the vignette), qa_id determinism, null-option-last.
-- Output JSONL under `tte/data/task1_*.jsonl` (**gitignored**) + aggregate
-  `tte/data/task1_manifest.csv` (commit-safe).
+- Output JSONL under `recommendation_qa/data/task1_*.jsonl` (**gitignored**) + aggregate
+  `recommendation_qa/data/task1_manifest.csv` (commit-safe).
 
 ## Acceptance
 - All oracle tests pass; demo smoke builds ≥1 item per cohort + ≥1 EHRSHOT item.

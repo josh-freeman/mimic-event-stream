@@ -3,8 +3,8 @@
 No LLM, no MIMIC. Literal expected outputs; the key property is determinism:
 same case -> byte-identical graded fields and a stable qa_id.
 """
-from tte.eligibility.c1_aki_rrt import AKIStage
-from tte.qa.recommendation_qa import (
+from recommendation_qa.eligibility.c1_aki_rrt import AKIStage
+from recommendation_qa.qa.recommendation_qa import (
     C1Case,
     IdentityParaphraser,
     RecKey,

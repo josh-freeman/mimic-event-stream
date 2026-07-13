@@ -1,4 +1,4 @@
-"""Oracle unit tests for :mod:`tte.eval.grade` (CPU-only, no GPU / vLLM).
+"""Oracle unit tests for :mod:`recommendation_qa.eval.grade` (CPU-only, no GPU / vLLM).
 
 All fixtures are synthetic log-prob dicts and hand-built result records with
 hand-computed expected accuracies, so a failure means the grading contract
@@ -7,7 +7,7 @@ changed — not that a model regressed.
 Run under the repo venv::
 
     cd /home/joshinou/mimic-event-stream
-    .venv/bin/python -m pytest tte/eval/test_grade.py -q
+    .venv/bin/python -m pytest recommendation_qa/eval/test_grade.py -q
 """
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ import math
 
 import pytest
 
-from tte.eval import grade
+from recommendation_qa.eval import grade
 
 
 # --------------------------------------------------------------------------- #

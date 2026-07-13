@@ -1,11 +1,11 @@
-"""Pure grading helpers for the Qwen3 TTE evaluation harness (Task 3).
+"""Pure grading helpers for the Qwen3 recommendation-QA evaluation harness (Task 3).
 
 This module is intentionally dependency-light: **stdlib only**, no GPU / vLLM /
 torch imports. It exists so the grading logic — turning per-option log-probs into
 a predicted letter and aggregating accuracy across scientific slices — can be
 oracle-unit-tested on CPU without any model.
 
-Grading contract (per `tte/prompts/task3_qwen3_eval.md`):
+Grading contract (per `recommendation_qa/prompts/task3_qwen3_eval.md`):
   * Prediction = argmax over option-letter log-probabilities (no output-format
     parsing). Ties break deterministically to the lexicographically smallest
     letter so re-runs are byte-identical.

@@ -1,8 +1,8 @@
-"""Figure: composition of the deterministic TTE QA benchmark (Task 1 + Task 2).
+"""Figure: composition of the deterministic recommendation QA benchmark (Task 1 + Task 2).
 
-Run: `python -m tte.qa.figure_benchmark`  ->  figures/fig_tte_benchmark.{png,pdf}
+Run: `python -m recommendation_qa.qa.figure_benchmark`  ->  figures/fig_reco_benchmark.{png,pdf}
 
-Reads the two JSONL files under tte/data/ (row-derived, gitignored) and plots
+Reads the two JSONL files under recommendation_qa/data/ (row-derived, gitignored) and plots
 ONLY aggregate counts — the output figure is commit-safe.
 
 Panel A — item counts per cohort × ground_truth_type (rule vs observed), Task 1.
@@ -99,21 +99,21 @@ def _idood_panel(ax, t1: list[dict], t2: list[dict]) -> None:
 def main() -> Path:
     t1, t2 = _load("task1_test_recommendation.jsonl"), _load("task2_action_recommendation.jsonl")
     if not t1 and not t2:
-        raise SystemExit("No QA JSONL found under tte/data/ — run tte.qa.generate_qa first.")
+        raise SystemExit("No QA JSONL found under recommendation_qa/data/ — run recommendation_qa.qa.generate_qa first.")
     fig, axes = plt.subplots(2, 2, figsize=(13, 9))
     _counts_panel(axes[0][0], t1, "A  Task 1 (test recommendation) — items per cohort")
     _counts_panel(axes[0][1], t2, "B  Task 2 (action recommendation) — items per cohort")
     _balance_panel(axes[1][0], t1 + t2, "C  Answer-class balance per cohort × regime")
     _idood_panel(axes[1][1], t1, t2)
     fig.suptitle(
-        f"Deterministic TTE QA benchmark — {len(t1)} Task-1 + {len(t2)} Task-2 items "
+        f"Deterministic recommendation QA benchmark — {len(t1)} Task-1 + {len(t2)} Task-2 items "
         f"(MIMIC-IV demo + EHRSHOT OOD)", fontsize=13, fontweight="bold")
     fig.tight_layout(rect=(0, 0, 1, 0.96))
     out_dir = _REPO / "figures"
     out_dir.mkdir(exist_ok=True)
-    png = out_dir / "fig_tte_benchmark.png"
+    png = out_dir / "fig_reco_benchmark.png"
     fig.savefig(png, dpi=200)
-    fig.savefig(out_dir / "fig_tte_benchmark.pdf")
+    fig.savefig(out_dir / "fig_reco_benchmark.pdf")
     plt.close(fig)
     return png
 

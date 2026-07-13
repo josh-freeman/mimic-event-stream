@@ -2,7 +2,7 @@
 
 Pure, sourced functions over simple typed inputs so they are oracle-unit-testable
 on hand-built timelines (no MIMIC needed). The MIMIC binding (which itemids feed
-these) is documented in tte/PHENOTYPE_INVENTORY.md (C2).
+these) is documented in recommendation_qa/PHENOTYPE_INVENTORY.md (C2).
 
 Sources (cited, not guessed):
   * Sepsis-3, Singer et al., JAMA 2016;315:801-810 — sepsis = suspected infection

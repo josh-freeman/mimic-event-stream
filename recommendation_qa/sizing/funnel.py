@@ -1,4 +1,4 @@
-"""TTE cohort eligibility funnels on MIMIC-IV demo.
+"""cohort eligibility funnels on MIMIC-IV demo.
 
 Validates eligibility plumbing end-to-end and emits AGGREGATE step counts only
 (N per step) -> cohort_sizing_demo.csv. NO row-level data.

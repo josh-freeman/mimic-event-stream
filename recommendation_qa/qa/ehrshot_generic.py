@@ -6,7 +6,7 @@ spec: EHRSHOT is the OOD generalization set; do not attempt ICU cohorts on it).
 
 The real `ehrshot.csv` is ~41M rows and access-controlled. We do ONE bounded pass,
 keep the first `n_patients` distinct patients' measurement rows, cache them under
-the gitignored `tte/data/`, and build observed next-measurement items. LOINC codes
+the gitignored `recommendation_qa/data/`, and build observed next-measurement items. LOINC codes
 are mapped to the shared generic test vocabulary so options line up with MIMIC.
 """
 from __future__ import annotations

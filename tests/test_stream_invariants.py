@@ -1,7 +1,7 @@
 """Tag-enforcement / invariant suite for the role-tagged event stream.
 
 Each test corresponds to a failure mode found empirically on MIMIC-IV demo data
-(see stream_builder/FINDINGS.md). New failure modes must add a test here.
+(see mimic_event_stream/FINDINGS.md). New failure modes must add a test here.
 
 Runs against the open-access `mimic4_demo` dataset via the active wmbio profile
 (set WMB_PROFILE=joshinou). If the dataset is unavailable the data-backed tests
@@ -14,10 +14,10 @@ from datetime import datetime, timedelta
 
 import pytest
 
-from stream_builder import build_stream, order_stream, visits_for
-from stream_builder.chart_routing import route_chart_item
-from stream_builder.dedup import analyte_token
-from stream_builder.events import Event, Role, TimeResolution, sort_key
+from mimic_event_stream import build_stream, order_stream, visits_for
+from mimic_event_stream.chart_routing import route_chart_item
+from mimic_event_stream.dedup import analyte_token
+from mimic_event_stream.events import Event, Role, TimeResolution, sort_key
 
 N_SUBJECTS = 20
 
@@ -26,7 +26,7 @@ N_SUBJECTS = 20
 def loader():
     """The demo data loader (honors WMB_PROFILE / WMB_MIMIC4_DEMO_DIR)."""
     try:
-        from stream_builder.loaders import DemoLoader
+        from mimic_event_stream.loaders import DemoLoader
 
         return DemoLoader(profile=None)
     except Exception as exc:  # noqa: BLE001 - environment/profile not configured

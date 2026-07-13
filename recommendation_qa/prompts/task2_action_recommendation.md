@@ -22,7 +22,7 @@ from rules/observed events, never an LLM (§4).
 ## Cohorts, t₀, and options
 | Cohort | t₀ (decision point) | Action options |
 |---|---|---|
-| **C1 AKI-RRT** | first KDIGO stage-2/3 AKI onset (creatinine 50912 + UO from `outputevents` 226559/…) | initiate RRT now / defer (medical mgmt) / not a candidate (ESRD or sub-threshold). **Reuse the built `tte/eligibility/c1_aki_rrt.py` + `recommendation_qa.recommend_rrt`.** RRT event = procedureevents 225802/225803/225809/225955/225805/225441 |
+| **C1 AKI-RRT** | first KDIGO stage-2/3 AKI onset (creatinine 50912 + UO from `outputevents` 226559/…) | initiate RRT now / defer (medical mgmt) / not a candidate (ESRD or sub-threshold). **Reuse the built `recommendation_qa/eligibility/c1_aki_rrt.py` + `recommendation_qa.recommend_rrt`.** RRT event = procedureevents 225802/225803/225809/225955/225805/225441 |
 | **C2 vasopressor** | septic-shock onset (Sepsis-3: suspected infection via `microbiologyevents`+abx, + vasopressor need + lactate 50813 >2) | first-line **norepinephrine** (221906) / **dopamine** (221662) / add **vasopressin** (222315) / other (epi 221289, phenylephrine 221749) / no vasopressor yet. Dose via inputevents `rate`/`rateuom` (mcg/kg/min) + `patientweight` |
 | **C3 sepsis fluid** | sepsis-induced hypotension (MAP 220052/220181 <65) | further crystalloid bolus (NaCl 225158 / LR 225828) / start early vasopressor / no additional fluid. Cumulative volume from inputevents `amount`+`ordercategoryname` |
 
@@ -55,13 +55,13 @@ existing API before generating C2/C3 (C1 already has its eligibility logic):
 3. `microbiologyevents` loader (culture timing) — Sepsis-3 suspected infection.
 
 ## Deliverables
-- `tte/qa/task2_action_recommendation.py` — `build_action_reco_qa(stream, t0,
+- `recommendation_qa/qa/task2_action_recommendation.py` — `build_action_reco_qa(stream, t0,
   cohort, regime)`; C1 delegates to the existing `recommend_rrt`.
-- `tte/eligibility/c2_vasopressor.py`, `c3_sepsis_fluid.py` — sourced eligibility +
+- `recommendation_qa/eligibility/c2_vasopressor.py`, `c3_sepsis_fluid.py` — sourced eligibility +
   t₀ + option logic (mirror `c1_aki_rrt.py`'s pure-function style).
 - `tests/test_task2.py` — oracle units per cohort: rule boundaries, observed-next,
   leakage, determinism, null-last; C1 reuses the 26 existing C1 tests.
-- Output `tte/data/task2_*.jsonl` (gitignored) + `tte/data/task2_manifest.csv`.
+- Output `recommendation_qa/data/task2_*.jsonl` (gitignored) + `recommendation_qa/data/task2_manifest.csv`.
 
 ## Acceptance
 - Oracle tests pass; demo smoke builds ≥1 item per cohort.

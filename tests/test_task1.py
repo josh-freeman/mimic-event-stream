@@ -3,13 +3,13 @@ observed pick, null-option-last, position-unbias, qa_id determinism. No LLM/MIMI
 """
 from datetime import datetime
 
-from tte.qa.recommendation_qa import TemplateParaphraser
-from tte.qa.task1_test_recommendation import (
+from recommendation_qa.qa.recommendation_qa import TemplateParaphraser
+from recommendation_qa.qa.task1_test_recommendation import (
     QUESTION,
     build_test_reco_qa,
     select_test_options,
 )
-from tte.qa.test_vocab import (
+from recommendation_qa.qa.test_vocab import (
     NULL_TEST_LABEL,
     all_itemid_to_test_key,
     cohort_vocab,

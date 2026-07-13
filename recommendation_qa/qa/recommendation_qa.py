@@ -267,7 +267,7 @@ def build_c1_recommendation_qa(
             "generator": {
                 "model": model_name,
                 "temperature": 0.0,
-                "rule": "tte.qa.recommendation_qa.recommend_rrt",
+                "rule": "recommendation_qa.qa.recommendation_qa.recommend_rrt",
                 "rationale": rationale,
                 "recommendation_key": rec.value,
             }

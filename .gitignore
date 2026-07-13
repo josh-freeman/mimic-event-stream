@@ -16,8 +16,17 @@ data_raw/
 artifacts/
 .pytest_cache/
 
-# TTE local data scratch (never commit row-level patient data).
-# Aggregate-only outputs (e.g. tte/cohort_sizing_demo.csv) are force-added.
-tte/data/
-tte/scratch/
-tte/**/*_rows.csv
+# recommendation_qa local data scratch (never commit row-level patient data).
+# Aggregate-only outputs (e.g. recommendation_qa/cohort_sizing_demo.csv) are force-added.
+recommendation_qa/data/
+recommendation_qa/scratch/
+recommendation_qa/**/*_rows.csv
+
+# generated eval artifacts + logs (commit-safe aggregates are force-added)
+*.log
+tte/data/eval/preds_*.jsonl
+tte/data/eval/traces*.json
+tte/data/eval/qa_inspector.html
+tte/data/sample_review.md
+tte/data/**/*_STATUS
+tte/data/*STATUS

@@ -1,10 +1,10 @@
 """Oracle tests for Task 2 (action recommendation): C2/C3 eligibility boundaries,
 builder shape, null-option-last, determinism. C1 reuses the existing 26 C1 tests
-(tests/test_tte_c1.py) + recommend_rrt tests (tests/test_tte_qa.py). No LLM/MIMIC.
+(tests/test_reco_c1.py) + recommend_rrt tests (tests/test_reco_qa.py). No LLM/MIMIC.
 """
 from datetime import datetime, timedelta
 
-from tte.eligibility.c2_vasopressor import (
+from recommendation_qa.eligibility.c2_vasopressor import (
     C2Case,
     VasoRecKey,
     VasoStart,
@@ -14,15 +14,15 @@ from tte.eligibility.c2_vasopressor import (
     septic_shock,
     suspected_infection,
 )
-from tte.eligibility.c3_sepsis_fluid import (
+from recommendation_qa.eligibility.c3_sepsis_fluid import (
     C3Case,
     FluidRecKey,
     ml_per_kg,
     recommend_fluid,
     sepsis_hypotension,
 )
-from tte.qa.recommendation_qa import C1Case
-from tte.qa.task2_action_recommendation import (
+from recommendation_qa.qa.recommendation_qa import C1Case
+from recommendation_qa.qa.task2_action_recommendation import (
     ACTION_VOCAB,
     action_options,
     build_action_reco_qa,

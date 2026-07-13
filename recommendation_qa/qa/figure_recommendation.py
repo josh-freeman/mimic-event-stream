@@ -1,6 +1,6 @@
 """Figure: the deterministic C1 recommendation-QA logic, drawn over the example cases.
 
-Run: `python -m tte.qa.figure_recommendation` -> figures/fig_tte_c1_reco.{png,pdf}
+Run: `python -m recommendation_qa.qa.figure_recommendation` -> figures/fig_reco_c1_reco.{png,pdf}
 
 Panel A — the deterministic pipeline (case -> rule -> ground-truth answer -> QA item,
 with the optional small-LLM paraphrase branch vs the stochastic big-agent path).
@@ -116,9 +116,9 @@ def main() -> Path:
     fig.tight_layout(rect=(0, 0, 1, 0.95))
     out_dir = Path(__file__).resolve().parents[2] / "figures"
     out_dir.mkdir(exist_ok=True)
-    png = out_dir / "fig_tte_c1_reco.png"
+    png = out_dir / "fig_reco_c1_reco.png"
     fig.savefig(png, dpi=200)
-    fig.savefig(out_dir / "fig_tte_c1_reco.pdf")
+    fig.savefig(out_dir / "fig_reco_c1_reco.pdf")
     plt.close(fig)
     return png
 

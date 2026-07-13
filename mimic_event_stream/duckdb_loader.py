@@ -1,6 +1,6 @@
 """Size-agnostic MIMIC-IV loader (full dataset) via subject-filtered DuckDB scans.
 
-`stream_builder.loaders.DemoLoader` reads whole CSVs into pandas — fine for the 100
+`mimic_event_stream.loaders.DemoLoader` reads whole CSVs into pandas — fine for the 100
 -patient demo, fatal for full MIMIC-IV (`labevents` 18 GB, `chartevents` 40 GB).
 This loader exposes the **same attribute surface** as `DemoLoader` (so every
 extractor and `build_stream` work unchanged), but each big fact table is a single
@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import os
 from functools import cached_property
 from pathlib import Path
 
@@ -24,6 +25,17 @@ import pandas as pd
 from .loaders import _DATE_COLS
 
 logger = logging.getLogger(__name__)
+
+# Cap DuckDB's thread pool. By default DuckDB grabs every core on the node — rude on
+# a shared compute node and a fork/thread-pressure risk. Overridable via env; matches
+# the Slurm allocation (`--cpus-per-task`) in tte/qa/run_generate.sbatch.
+_DUCKDB_THREADS = int(os.environ.get("TTE_DUCKDB_THREADS", "4"))
+
+
+def _connect() -> "duckdb.DuckDBPyConnection":
+    con = duckdb.connect(database=":memory:")
+    con.execute(f"SET threads TO {_DUCKDB_THREADS}")
+    return con
 
 # Fact tables keyed by the DemoLoader attribute name -> (relative csv path, the
 # subject-scoped column to filter on). All MIMIC fact tables carry `subject_id`.
@@ -81,7 +93,7 @@ class DuckDBLoader:
         self.cache_dir = Path(cache_dir) if cache_dir else self.root / ".tte_cache"
         self.cache_dir.mkdir(parents=True, exist_ok=True)
         self.include = set(_FACT_TABLES) if include is None else set(include)
-        self._con = duckdb.connect(database=":memory:")
+        self._con = _connect()
 
     # ------------------------------------------------------------------ #
     def _subject_list_sql(self) -> str:
@@ -219,7 +231,7 @@ def sample_icu_subjects(root: Path | str, n: int) -> list[int]:
     choose a cohort. ICU stays concentrate the action events (inputevents,
     procedureevents) that the action task predicts.
     """
-    con = duckdb.connect(database=":memory:")
+    con = _connect()
     csv = Path(root) / "icu/icustays.csv"
     df = con.sql(
         f"SELECT DISTINCT subject_id FROM read_csv_auto('{csv}') ORDER BY subject_id LIMIT {int(n)}"

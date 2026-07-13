@@ -185,7 +185,7 @@ def prescriptions(loader: DemoLoader, subject_id: int) -> list[Event]:
 def inputevents(loader: DemoLoader, subject_id: int) -> list[Event]:
     """ICU inputs (fluids, vasopressors, meds) -> action events.
 
-    Additive (TTE C2/C3): carries the infusion `rate`/`rateuom` and
+    Additive (cohort C2/C3): carries the infusion `rate`/`rateuom` and
     `patientweight` in `extra`, and the numeric `amount` in `value_num`, so a
     norepinephrine-equivalent dose (mcg/kg/min) is derivable downstream. The
     rendered `value` string is unchanged from v1 (no leakage/format change).
@@ -236,7 +236,7 @@ def inputevents(loader: DemoLoader, subject_id: int) -> list[Event]:
 def outputevents(loader: DemoLoader, subject_id: int) -> list[Event]:
     """ICU outputs (urine output, drains) -> condition events (observed state).
 
-    Additive (TTE C1): the KDIGO urine-output criterion needs timestamped UO
+    Additive (cohort C1): the KDIGO urine-output criterion needs timestamped UO
     volumes (`icu/outputevents`, itemids 226559 Foley, 226560 Void, ...). Urine
     output is an observation of the patient's state -> CONDITION role.
     """
@@ -278,7 +278,7 @@ def outputevents(loader: DemoLoader, subject_id: int) -> list[Event]:
 def microbiologyevents(loader: DemoLoader, subject_id: int) -> list[Event]:
     """Culture-sampling events -> action (a diagnostic culture was obtained).
 
-    Additive (TTE C2/C3, Sepsis-3): Seymour 2016 operationalizes suspected
+    Additive (cohort C2/C3, Sepsis-3): Seymour 2016 operationalizes suspected
     infection as a culture order co-occurring with antibiotics. We emit ONE event
     per specimen at its sampling time (`charttime`, else date-only `chartdate` at
     noon), tagged ACTION. To avoid leakage we render only the specimen type — NOT

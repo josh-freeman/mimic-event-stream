@@ -7,7 +7,7 @@ carries the name + unit + flag from the extractor, so we prefix role + ISO time.
 """
 from __future__ import annotations
 
-from stream_builder.events import Event, Role
+from mimic_event_stream.events import Event, Role
 
 ROLE_WORD: dict[Role, str] = {
     Role.CONDITION: "Condition",

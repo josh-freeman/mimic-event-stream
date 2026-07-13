@@ -1,4 +1,4 @@
-# TTE QA benchmark — Qwen3-8B results (aggregate)
+# Recommendation QA benchmark — Qwen3-8B results (aggregate)
 
 Model: **Qwen/Qwen3-8B** (bf16, temperature 0, option log-probability grading — no output-format parsing). Graded by `predicted_letter == correct_answer`; the prediction is the argmax option-letter logprob. Aggregate accuracies only (row-level predictions stay in the gitignored `predictions_*.jsonl`).
 

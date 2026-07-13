@@ -1,7 +1,7 @@
 """C3 — sepsis fluid strategy (NULL / specificity cohort).
 
 Pure, sourced functions, oracle-unit-testable on hand-built inputs. MIMIC binding
-(itemids) is in tte/PHENOTYPE_INVENTORY.md (C3). This is the **null cohort by
+(itemids) is in recommendation_qa/PHENOTYPE_INVENTORY.md (C3). This is the **null cohort by
 design**: CLOVERS and CLASSIC were ~neutral, so a faithful emulation should NOT
 show a strong rule-driven answer. We therefore encode only the ONE crisp, sourced
 rule (the SSC initial-resuscitation floor) and leave the liberal-vs-restrictive

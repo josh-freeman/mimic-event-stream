@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Callable, Iterator
 
-from stream_builder.events import Event, Role
+from mimic_event_stream.events import Event, Role
 
 from . import vocab
 from .render import vignette

@@ -14,8 +14,7 @@ comes next.
 
 **Ground truth = observed:** the correct answer is the **action actually recorded
 next** after t₀. Distractors = other actions plausible in context but not taken
-(deterministic, seeded from the item id). The null option `No action now / continue
-current management` is **always the last letter**.
+(deterministic, seeded from the item id). The null option `No action now / continue current management` is **always the last letter**.
 
 **Format fixes (important):** in the rendered vignette, spell roles out —
 `[Action]`, `[Condition]`, `[Label]` — never bare `[A, C, L]`. Be verbose: include
@@ -30,12 +29,13 @@ feasible): `/orcd/data/omarabu/001/world_model_artifacts/data_raw/ehrshot/EHRSHO
 `chartevents` (10–18 GB) build a DuckDB/Parquet reader first (see `tte/FINDINGS_TTE.md §2`).
 
 **Deliverables.**
+
 1. `tte/data/action_qas_full.parquet` — questions over full MIMIC-IV (licensed →
-   gitignored).
+  gitignored).
 2. `tte/data/action_qas_demo.parquet` — same on the demo (open-access →
-   **shareable**, e.g. with Yacine).
+  **shareable**, e.g. with Yacine).
 3. Report the **answer-class distribution** + **majority-baseline accuracy** per
-   dataset (a commit-safe aggregate CSV).
+  dataset (a commit-safe aggregate CSV).
 4. Oracle unit tests on hand-built streams + a demo smoke.
 
 Follow `tte/prompts/CONVENTIONS.md` for schema, leakage guard, and determinism.

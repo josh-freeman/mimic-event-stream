@@ -2,7 +2,7 @@
 
 Each cohort has an ordered vocabulary of candidate labs/tests that are clinically
 "in play" at that cohort's decision point (Task 1 spec table). A test carries its
-MIMIC lab itemids (verified in tte/PHENOTYPE_INVENTORY.md), a stable option label,
+MIMIC lab itemids (verified in recommendation_qa/PHENOTYPE_INVENTORY.md), a stable option label,
 a deterministic frequency rank (lower = more frequent → used for distractor
 ordering, tie-break by itemid), and a `rule_source` when a guideline mandates it
 as the indicated next test (else "").

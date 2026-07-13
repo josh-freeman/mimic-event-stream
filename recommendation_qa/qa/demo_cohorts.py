@@ -1,6 +1,6 @@
 """Demo-driven cohort extraction → deterministic Task-1/Task-2 QA items.
 
-Reads the MIMIC-IV **demo** (full MIMIC is permission-locked, see FINDINGS_TTE §1),
+Reads the MIMIC-IV **demo** (full MIMIC is permission-locked, see FINDINGS_RECOMMENDATION §1),
 builds each subject's role-tagged stream (the substrate), locates each cohort's
 time-zero (t0), and emits rule + observed QA items. The vignette is rendered from
 stream events with `event_time <= t0` ONLY (leakage guard, CONVENTIONS §3); the
@@ -8,7 +8,7 @@ observed answer is the first cohort-relevant event with `event_time > t0`.
 
 De-identification: case ids are sequential surrogate tokens per cohort (sorted by
 subject/stay), never raw MIMIC ids in the vignette prose. Row-derived JSONL is
-written under the gitignored `tte/data/` by the caller.
+written under the gitignored `recommendation_qa/data/` by the caller.
 
 Scope note (honest): on the 100-patient demo the observed tracks are thin for the
 rare cohorts (7 RRT stays). Counts are reported in the manifest; the same code

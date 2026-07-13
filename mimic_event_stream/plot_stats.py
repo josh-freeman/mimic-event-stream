@@ -8,7 +8,7 @@ via `pubfig` (Nature spec), three paper-ready panels:
   fig_role_mix      — role composition (% of events), grouped bars
 
 Run:
-    python -m stream_builder.plot_stats [stats.json] [out_dir]
+    python -m mimic_event_stream.plot_stats [stats.json] [out_dir]
 Only aggregate count arrays are read; no raw patient data is involved.
 """
 from __future__ import annotations

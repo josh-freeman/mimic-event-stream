@@ -1,7 +1,7 @@
-"""Probe the MIMIC-IV demo for TTE-cohort phenotype primitives.
+"""Probe the MIMIC-IV demo for cohort phenotype primitives.
 
 Emits AGGREGATE counts and concept tables only (code + public name + count).
-NO row-level patient data. Used to ground tte/PHENOTYPE_INVENTORY.md.
+NO row-level patient data. Used to ground recommendation_qa/PHENOTYPE_INVENTORY.md.
 """
 import os
 import re

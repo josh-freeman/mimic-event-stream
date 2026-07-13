@@ -2,7 +2,7 @@
 
 Pure, sourced functions over simple typed inputs so they are oracle-unit-testable
 on hand-built timelines (no MIMIC needed). The MIMIC binding (which itemids /
-labs feed these) is documented in tte/PHENOTYPE_INVENTORY.md (C1).
+labs feed these) is documented in recommendation_qa/PHENOTYPE_INVENTORY.md (C1).
 
 Sources (cited, not guessed):
   * KDIGO Clinical Practice Guideline for AKI, Kidney Int Suppl 2012;2:1-138.

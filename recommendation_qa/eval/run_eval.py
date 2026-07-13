@@ -1,4 +1,4 @@
-"""Qwen3 evaluation runner for the TTE QA benchmark (Task 3).
+"""Qwen3 evaluation runner for the recommendation QA benchmark (Task 3).
 
 Scores Qwen3-8B on the deterministic Task-1/2 QA JSONL by **option
 log-probability** (no output-format parsing), in either thinking or
@@ -6,13 +6,13 @@ non-thinking mode, and writes per-item predictions plus a commit-safe
 ``summary.csv`` sliced by ``cohort`` / ``ground_truth_type`` / ``dataset`` /
 ``mode``.
 
-Design (see ``tte/prompts/task3_qwen3_eval.md`` §"Serving & grading design"):
+Design (see ``recommendation_qa/prompts/task3_qwen3_eval.md`` §"Serving & grading design"):
   * vLLM **offline** ``LLM`` API, loaded once; greedy (temperature 0) decoding.
   * Prompt = ``vignette + question + options`` rendered through the Qwen3 chat
     template with ``enable_thinking`` toggled per mode.
   * Non-thinking: append ``"Answer:"``, decode one token with ``logprobs``, read
     each option letter's log-prob from the top-k, argmax via
-    :func:`tte.eval.grade.logprobs_to_letter`.
+    :func:`recommendation_qa.eval.grade.logprobs_to_letter`.
   * Thinking: first decode a bounded reasoning trace (stop at ``</think>``),
     append it + ``"</think>\n\nAnswer:"``, then score the same single-token
     option log-probs. Also records whether a letter parsed from the trace text
@@ -33,19 +33,19 @@ import sys
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence
 
-# Allow ``python tte/eval/run_eval.py`` (script mode) to resolve the ``tte``
+# Allow ``python recommendation_qa/eval/run_eval.py`` (script mode) to resolve the ``tte``
 # package by putting the repo root on sys.path before importing it.
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
-from tte.eval import grade  # noqa: E402  (after sys.path bootstrap)
+from recommendation_qa.eval import grade  # noqa: E402  (after sys.path bootstrap)
 
-logger = logging.getLogger("tte.eval.run_eval")
+logger = logging.getLogger("recommendation_qa.eval.run_eval")
 
-DEFAULT_QA_GLOB = "tte/data/task*_*.jsonl"
+DEFAULT_QA_GLOB = "recommendation_qa/data/task*_*.jsonl"
 DEFAULT_MODEL = "Qwen/Qwen3-8B"
-DEFAULT_OUT_DIR = "tte/data/eval"
+DEFAULT_OUT_DIR = "recommendation_qa/data/eval"
 DEFAULT_MAX_THINKING_TOKENS = 2048
 MAX_MODEL_LEN = 8192
 TOPK_LOGPROBS = 20
@@ -382,7 +382,7 @@ def build_summary(out_dir: Path) -> Path:
 def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     """Parse command-line arguments."""
     parser = argparse.ArgumentParser(
-        description="Qwen3 option-logprob evaluation for the TTE QA benchmark.",
+        description="Qwen3 option-logprob evaluation for the recommendation QA benchmark.",
     )
     parser.add_argument("--qa-glob", default=DEFAULT_QA_GLOB, help="QA JSONL glob.")
     parser.add_argument("--model", default=DEFAULT_MODEL, help="HF model id/path.")

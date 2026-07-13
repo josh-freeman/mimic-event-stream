@@ -12,7 +12,7 @@ from datetime import datetime
 
 import pytest
 
-from stream_builder.events import Event, Role, TimeResolution, order_stream
+from mimic_event_stream.events import Event, Role, TimeResolution, order_stream
 from tte.qa import items as I
 from tte.qa import vocab
 from tte.qa.pipeline import ACTION_SPEC, TEST_SPEC, build_streams, generate_items
@@ -109,7 +109,7 @@ def test_test_task_uses_condition_events():
 @pytest.mark.skipif(not os.path.isdir(_DEMO_DIR), reason="demo data unavailable")
 @pytest.mark.parametrize("spec", [ACTION_SPEC, TEST_SPEC])
 def test_demo_smoke(spec):
-    from stream_builder.loaders import DemoLoader
+    from mimic_event_stream.loaders import DemoLoader
 
     loader = DemoLoader(root=_DEMO_DIR)
     subjects = loader.subject_ids[:5]

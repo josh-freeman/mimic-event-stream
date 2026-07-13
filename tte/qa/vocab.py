@@ -5,7 +5,7 @@ needs a *bounded, comparable* option: the **class** of an action/test, name-leve
 with the specific dose/value stripped (the value stays in the vignette, never in an
 option, so it cannot hint the answer). Every mapping here is deterministic.
 
-Roles (stream_builder.events.Role): the *answer* space for the action task is the
+Roles (mimic_event_stream.events.Role): the *answer* space for the action task is the
 ACTION-role events from the intervention tables; for the test task it is the
 CONDITION-role measurement events (labs/vitals). Both tasks share this module so
 Sessions 1 and 2 stay one coherent artifact.
@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import re
 
-from stream_builder.events import Event, Role
+from mimic_event_stream.events import Event, Role
 
 # Action-role source tables that constitute a real *ordered intervention*. (A
 # CONDITION-role output like urine volume is not an action; a LABEL diagnosis is a

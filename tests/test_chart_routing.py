@@ -8,8 +8,8 @@ from __future__ import annotations
 
 import pytest
 
-from stream_builder.chart_routing import route_chart_item
-from stream_builder.events import Role
+from mimic_event_stream.chart_routing import route_chart_item
+from mimic_event_stream.events import Role
 
 
 # --------------------------------------------------------------------------- #

@@ -1,4 +1,4 @@
-# TTE QA-generation conventions (shared by Task 1 / 2 / 3)
+# Recommendation QA-generation conventions (shared by Task 1 / 2 / 3)
 
 These conventions bind all three task prompts in this folder. They exist so the
 three benchmarks are one coherent, byte-reproducible, leakage-safe artifact rather
@@ -9,7 +9,7 @@ than three ad-hoc scripts. Read this before executing any `taskN_*.md` prompt.
   print to a shared doc, or write to a tracked file any row-level patient data,
   identifiers, dates, or free text.** Generated QA JSONL contains rendered patient
   vignettes → it is **row-derived** and MUST be treated as licensed data: write it
-  under a gitignored data dir (`tte/data/`, already gitignored), never into git.
+  under a gitignored data dir (`recommendation_qa/data/`, already gitignored), never into git.
 - Work on a branch. Keep the demo path working. Cite every clinical threshold
   (KDIGO 2012, Sepsis-3 / Singer 2016, Surviving Sepsis Campaign 2021, the named
   RCTs) — do not invent clinical definitions.
@@ -24,7 +24,7 @@ than three ad-hoc scripts. Read this before executing any `taskN_*.md` prompt.
 Point the loader with `WMB_MIMIC4_DEMO_DIR=<dir>` (works for full or demo).
 ⚠ `stream_builder.loaders.DemoLoader` reads whole CSVs into pandas — fine for the
 demo, **fatal for full `labevents` (18 GB) / `chartevents`**. Before any full-scale
-run, build the size-agnostic loader (DuckDB/Parquet, `tte/FINDINGS_TTE.md §2`).
+run, build the size-agnostic loader (DuckDB/Parquet, `recommendation_qa/FINDINGS_RECOMMENDATION.md §2`).
 
 ## 2. The stream is the substrate
 Every QA is built on the role-tagged, causally-ordered event stream from
@@ -50,7 +50,7 @@ Each cohort/item defines a **time-zero** (the clinical decision point). Then:
 - An **optional** paraphraser (a *small* model, e.g. the same Qwen3-8B at
   temperature 0, or none) may reword **only the vignette prose**. It can never see
   or alter a graded field. Default = no model (`IdentityParaphraser`). This mirrors
-  the existing `tte/qa/recommendation_qa.py`.
+  the existing `recommendation_qa/qa/recommendation_qa.py`.
 
 ## 5. Item schema (extends the repo's `QAPair` shape)
 ```jsonc
@@ -86,6 +86,6 @@ seed that varies run-to-run; if sampling, seed from the `case_id` so it is stabl
 - Report the **answer-class distribution** per cohort (avoid a benchmark where "no
   action" is 80 %). Down-sample the majority class to a documented ratio if needed.
 - Emit an aggregate manifest (counts per cohort × dataset × ground_truth_type ×
-  answer class) as `tte/data/<task>_manifest.csv` — **aggregate only, commit-safe**.
+  answer class) as `recommendation_qa/data/<task>_manifest.csv` — **aggregate only, commit-safe**.
 - Tests: oracle unit tests on hand-built streams (literal expected items), plus a
   demo-data smoke that builds a handful of items end-to-end. No network in tests.

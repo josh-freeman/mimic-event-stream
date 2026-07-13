@@ -10,7 +10,7 @@ Stand up a reproducible evaluation of **Qwen3-8B** on the deterministic QA JSONL
 `cohort`, `ground_truth_type`, and `dataset`.
 
 ## Inputs
-- QA JSONL: `tte/data/task1_*.jsonl`, `tte/data/task2_*.jsonl` (schema in §5 of
+- QA JSONL: `recommendation_qa/data/task1_*.jsonl`, `recommendation_qa/data/task2_*.jsonl` (schema in §5 of
   CONVENTIONS). Each line has `options` and a graded `correct_answer` letter.
 - Model: `Qwen/Qwen3-8B` (HF). Cache to a scratch/pool dir, not home
   (`HF_HOME=/orcd/pool/007/joshinou/hf_cache`).
@@ -46,18 +46,18 @@ Stand up a reproducible evaluation of **Qwen3-8B** on the deterministic QA JSONL
   (thinking vs non-thinking). The rule/observed and ID/OOD splits are first-class —
   they are the scientifically interesting axes.
 - Per-item predictions JSONL (`qa_id`, per-option logprobs, predicted, correct,
-  is_correct, mode) under `tte/data/eval/` (gitignored — contains vignettes).
-- A commit-safe **aggregate summary** `tte/data/eval/summary.csv` +
+  is_correct, mode) under `recommendation_qa/data/eval/` (gitignored — contains vignettes).
+- A commit-safe **aggregate summary** `recommendation_qa/data/eval/summary.csv` +
   a short `RESULTS.md` (aggregate accuracies only — no per-patient rows).
 
 ## Deliverables
-- `tte/eval/run_eval.py` — loads JSONL, serves/loads Qwen3-8B, scores option
+- `recommendation_qa/eval/run_eval.py` — loads JSONL, serves/loads Qwen3-8B, scores option
   logprobs, writes predictions + summary. Mode and model are CLI args.
-- `tte/eval/grade.py` — pure grading helpers (logprob→letter, accuracy slices);
+- `recommendation_qa/eval/grade.py` — pure grading helpers (logprob→letter, accuracy slices);
   **oracle-unit-tested** on synthetic logprob dicts (no GPU needed in tests).
-- `tte/eval/run_eval.sbatch` — the Slurm job (partition/account/uv/env above),
+- `recommendation_qa/eval/run_eval.sbatch` — the Slurm job (partition/account/uv/env above),
   runs both modes, emits the summary.
-- `tte/eval/README.md` — how to launch, expected runtime, how to add a model.
+- `recommendation_qa/eval/README.md` — how to launch, expected runtime, how to add a model.
 
 ## Acceptance
 - `grade.py` oracle tests pass on CPU (argmax, tie-handling, per-slice accuracy).

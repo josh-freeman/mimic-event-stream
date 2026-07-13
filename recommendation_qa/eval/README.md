@@ -6,8 +6,8 @@ non-thinking modes**, reporting accuracy sliced by `cohort`,
 `ground_truth_type` (rule vs observed), `dataset` (mimic4 vs ehrshot = ID vs
 OOD), and `mode`.
 
-See `tte/prompts/task3_qwen3_eval.md` for the design rationale and
-`tte/prompts/CONVENTIONS.md` §5 for the QA item schema.
+See `recommendation_qa/prompts/task3_qwen3_eval.md` for the design rationale and
+`recommendation_qa/prompts/CONVENTIONS.md` §5 for the QA item schema.
 
 ## Files
 
@@ -23,35 +23,35 @@ See `tte/prompts/task3_qwen3_eval.md` for the design rationale and
 From the repo root:
 
 ```bash
-sbatch tte/eval/run_eval.sbatch
+sbatch recommendation_qa/eval/run_eval.sbatch
 ```
 
 The job runs `run_eval.py` twice (`--mode nonthinking`, then `--mode thinking`)
 and writes:
 
-- `tte/data/eval/predictions_<mode>.jsonl` — per-item predictions
+- `recommendation_qa/data/eval/predictions_<mode>.jsonl` — per-item predictions
   (**gitignored**: contains rendered vignettes / row-derived data).
-- `tte/data/eval/summary.csv` — commit-safe aggregate. Columns:
+- `recommendation_qa/data/eval/summary.csv` — commit-safe aggregate. Columns:
   `slice_type, slice_value, mode, n, accuracy`. Covers **overall + by cohort +
   by ground_truth_type + by dataset**, per mode.
-- `tte/data/eval/slurm_<jobid>.out` — Slurm log.
+- `recommendation_qa/data/eval/slurm_<jobid>.out` — Slurm log.
 
 ### Dry run (small JSONL, before the full benchmark exists)
 
 `QA_GLOB` and `LIMIT` are env overrides:
 
 ```bash
-QA_GLOB=/path/to/tiny_qa.jsonl LIMIT=8 sbatch tte/eval/run_eval.sbatch
+QA_GLOB=/path/to/tiny_qa.jsonl LIMIT=8 sbatch recommendation_qa/eval/run_eval.sbatch
 ```
 
 ### CPU-only sanity checks (no GPU, no vLLM)
 
 ```bash
 # Grading oracle tests
-.venv/bin/python -m pytest tte/eval/test_grade.py -q
+.venv/bin/python -m pytest recommendation_qa/eval/test_grade.py -q
 
 # Prompt/render path (prints item 0's rendered prompt, then exits)
-.venv/bin/python tte/eval/run_eval.py --qa-glob tte/data/task1_*.jsonl \
+.venv/bin/python recommendation_qa/eval/run_eval.py --qa-glob recommendation_qa/data/task1_*.jsonl \
   --mode thinking --dry-render
 ```
 
@@ -88,8 +88,8 @@ QA_GLOB=/path/to/tiny_qa.jsonl LIMIT=8 sbatch tte/eval/run_eval.sbatch
 `--model` is a CLI arg, so the harness is model-agnostic:
 
 ```bash
-MODEL=Qwen/Qwen3-4B  sbatch tte/eval/run_eval.sbatch
-MODEL=Qwen/Qwen3-14B sbatch tte/eval/run_eval.sbatch
+MODEL=Qwen/Qwen3-4B  sbatch recommendation_qa/eval/run_eval.sbatch
+MODEL=Qwen/Qwen3-14B sbatch recommendation_qa/eval/run_eval.sbatch
 ```
 
 - **Qwen3-4B / 8B / 14B** fit one L40S in bf16 (14B is tight; lower
@@ -107,7 +107,10 @@ unchanged.
   home quota.
 - The eval venv (`$HOME/tte_eval_venv`, override with `TTE_EVAL_VENV`) provides
   `vllm`+`transformers`; the repo `.venv` (CPU) is only for `grade.py` tests and
-  `--dry-render`. (It lives in HOME because the pool filesystem had `uv`
+  `--dry-render`. (The venv keeps its legacy `tte_eval_venv` name because renaming
+  an installed venv breaks the absolute paths baked into its `bin/` scripts — it is
+  just an environment dir, unrelated to the benchmark's naming.) It lives in HOME
+  because the pool filesystem had `uv`
   cache-lock stalls; build it with `uv venv --python 3.12 $HOME/tte_eval_venv &&
   uv pip install --no-cache --python $HOME/tte_eval_venv/bin/python vllm transformers`.)
 - `run_eval.py` imports vLLM **lazily**, so `--help` and `--dry-render` work on

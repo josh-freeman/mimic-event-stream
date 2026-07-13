@@ -3,9 +3,11 @@
 Converts per-table records into ONE causally-ordered stream of Events, each
 tagged condition | action | label. Two sources are supported with the SAME Event
 model and leakage semantics: MIMIC-IV (`build_stream`) and EHRSHOT/OMOP flat
-timelines (`build_ehrshot_stream`). See decision_rules.md for the spec.
+timelines (`build_ehrshot_stream`).
 """
 from __future__ import annotations
+
+__version__ = "0.1.0"
 
 from .builder import Visit, build_stream, visits_for
 from .ehrshot import build_ehrshot_stream, load_ehrshot_patient, route_omop_event

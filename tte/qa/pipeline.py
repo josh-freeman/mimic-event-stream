@@ -10,8 +10,8 @@ import logging
 from dataclasses import dataclass
 from typing import Callable
 
-from stream_builder.builder import build_stream
-from stream_builder.events import Event
+from mimic_event_stream.builder import build_stream
+from mimic_event_stream.events import Event
 
 from . import items as _items
 from . import vocab

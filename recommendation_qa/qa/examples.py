@@ -1,6 +1,6 @@
 """Build a small set of deterministic C1 recommendation-QA examples.
 
-Run: `python -m tte.qa.examples`  ->  writes tte/qa/examples_c1.jsonl
+Run: `python -m recommendation_qa.qa.examples`  ->  writes recommendation_qa/qa/examples_c1.jsonl
 Hand-built synthetic cases (no patient data); covers every recommendation class.
 Deterministic: re-running reproduces the file byte-for-byte.
 """

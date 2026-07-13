@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from stream_builder.events import Event, Role, TimeResolution, order_stream
+from mimic_event_stream.events import Event, Role, TimeResolution, order_stream
 from tte.qa import multiturn
 from tte.qa.pipeline import MULTITURN_SPEC
 

@@ -11,7 +11,7 @@ It does NOT change the stream. Output is a data-safe CSV of itemid/label pairs +
 aggregate counts (no patient rows) for human/clinician approval. The approved
 subset becomes the curated crosswalk consumed by the dedup pass.
 
-    python -m stream_builder.synonym_candidates --out chart_lab_synonyms_candidates.csv
+    python -m mimic_event_stream.synonym_candidates --out chart_lab_synonyms_candidates.csv
 """
 from __future__ import annotations
 

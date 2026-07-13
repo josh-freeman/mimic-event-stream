@@ -5,9 +5,9 @@
 set -uo pipefail
 REPO=/home/joshinou/mimic-event-stream
 VENV=${TTE_EVAL_VENV:-$HOME/tte_eval_venv}
-MARKER=$REPO/tte/data/eval/.submitted
-LOG=$REPO/tte/data/eval/auto_submit.log
-mkdir -p "$REPO/tte/data/eval"
+MARKER=$REPO/recommendation_qa/data/eval/.submitted
+LOG=$REPO/recommendation_qa/data/eval/auto_submit.log
+mkdir -p "$REPO/recommendation_qa/data/eval"
 cd "$REPO"
 exec >>"$LOG" 2>&1
 echo "=== $(date) auto_submit start ==="
@@ -23,7 +23,7 @@ done
 if [[ -z "$BACKEND" ]]; then echo "no usable backend after wait; aborting"; exit 1; fi
 echo "backend=$BACKEND"
 
-JID=$(BACKEND=$BACKEND sbatch --parsable tte/eval/run_eval.sbatch 2>&1)
+JID=$(BACKEND=$BACKEND sbatch --parsable recommendation_qa/eval/run_eval.sbatch 2>&1)
 echo "sbatch -> $JID"
 echo "$JID (backend=$BACKEND, $(date))" > "$MARKER"
 echo "=== submitted; Slurm now owns the run ==="

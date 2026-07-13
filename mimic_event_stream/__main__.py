@@ -1,7 +1,7 @@
 """CLI driver: emit + render role-tagged streams for a batch of demo patients.
 
 Usage (from repo root, joshinou profile):
-    WMB_PROFILE=joshinou python -m stream_builder --n 10 --max-events 40
+    WMB_PROFILE=joshinou python -m mimic_event_stream --n 10 --max-events 40
 """
 from __future__ import annotations
 

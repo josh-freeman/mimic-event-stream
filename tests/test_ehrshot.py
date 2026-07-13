@@ -13,8 +13,8 @@ import os
 import pandas as pd
 import pytest
 
-from stream_builder.ehrshot import build_ehrshot_stream, route_omop_event
-from stream_builder.events import Role, TimeResolution
+from mimic_event_stream.ehrshot import build_ehrshot_stream, route_omop_event
+from mimic_event_stream.events import Role, TimeResolution
 
 
 def _rows(records: list[dict]) -> pd.DataFrame:
@@ -73,7 +73,7 @@ def test_build_maps_rows_to_role_tagged_events_in_order():
     assert all(e.subject_id == 7 and e.visit_id == 50 for e in stream)
 
     # deterministic causal order (already sorted)
-    from stream_builder.events import sort_key
+    from mimic_event_stream.events import sort_key
     assert [sort_key(e) for e in stream] == sorted(sort_key(e) for e in stream)
 
 
@@ -197,7 +197,7 @@ def test_curated_observation_override_wins_even_when_valueless():
     """A clinician-curated override routes a concept to its role (and clears the
     provisional flag) even with no value — the mechanism the vetted concept map
     uses (e.g. promote a social/context concept, or mark an inference as label)."""
-    from stream_builder import ehrshot
+    from mimic_event_stream import ehrshot
     code = "SNOMED/__test_curated__"
     ehrshot._OBSERVATION_OVERRIDES[code] = Role.LABEL
     try:
@@ -244,8 +244,8 @@ def test_other_patients_rows_are_ignored():
     reason="set WMB_EHRSHOT_CSV (+ WMB_EHRSHOT_PID) to smoke-test real EHRSHOT",
 )
 def test_real_ehrshot_smoke():
-    from stream_builder.ehrshot import load_ehrshot_patient
-    from stream_builder.events import sort_key
+    from mimic_event_stream.ehrshot import load_ehrshot_patient
+    from mimic_event_stream.events import sort_key
 
     csv = os.environ["WMB_EHRSHOT_CSV"]
     pid = int(os.environ.get("WMB_EHRSHOT_PID", "0"))

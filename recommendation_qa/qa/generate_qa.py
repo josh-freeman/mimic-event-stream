@@ -1,10 +1,10 @@
 """Generate the Task-1 / Task-2 QA JSONL + aggregate manifests from the demo.
 
 CLI:
-  python -m tte.qa.generate_qa [--out-dir tte/data] [--max-per 60]
+  python -m recommendation_qa.qa.generate_qa [--out-dir recommendation_qa/data] [--max-per 60]
                                [--ehrshot-csv PATH] [--ehrshot-patients 8]
 
-Writes (row-derived → gitignored `tte/data/`):
+Writes (row-derived → gitignored `recommendation_qa/data/`):
   task1_test_recommendation.jsonl, task2_action_recommendation.jsonl
 Writes (aggregate → commit-safe):
   task1_manifest.csv, task2_manifest.csv
@@ -12,7 +12,7 @@ Writes (aggregate → commit-safe):
 Determinism: items are sorted by qa_id and serialised compactly, so re-running
 yields byte-identical JSONL. The MIMIC path is fast (~25 s); the optional EHRSHOT
 OOD track does ONE bounded pass over the 41M-row CSV (access-controlled) and
-caches the extracted per-patient measurement rows under `tte/data/` so re-runs
+caches the extracted per-patient measurement rows under `recommendation_qa/data/` so re-runs
 are instant.
 """
 from __future__ import annotations
@@ -23,7 +23,7 @@ import logging
 from collections import Counter
 from pathlib import Path
 
-from stream_builder.loaders import DemoLoader
+from mimic_event_stream.loaders import DemoLoader
 from .demo_cohorts import generate_demo_items
 from .ehrshot_generic import build_ehrshot_generic_items
 

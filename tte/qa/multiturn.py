@@ -16,7 +16,7 @@ from __future__ import annotations
 import hashlib
 from typing import Iterator
 
-from stream_builder.events import Event
+from mimic_event_stream.events import Event
 
 from . import items as _items
 from .pipeline import TaskSpec

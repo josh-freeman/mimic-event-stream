@@ -1,7 +1,7 @@
-"""Figure: Qwen3-8B accuracy on the TTE QA benchmark, sliced by the first-class axes.
+"""Figure: Qwen3-8B accuracy on the recommendation QA benchmark, sliced by the first-class axes.
 
-Run: `python -m tte.eval.figure_results [--eval-dir tte/data/eval]`
-  ->  figures/fig_tte_eval.{png,pdf}
+Run: `python -m recommendation_qa.eval.figure_results [--eval-dir recommendation_qa/data/eval]`
+  ->  figures/fig_reco_eval.{png,pdf}
 
 Consumes the per-item predictions (`predictions_<mode>.jsonl`, gitignored) written
 by run_eval.py and plots ONLY aggregate accuracies (the output figure is
@@ -118,14 +118,14 @@ def main() -> Path:
     _grouped_bar(axes[1][1], recs, "dataset", "D  Accuracy by dataset (ID vs OOD)",
                  order=["mimic4", "ehrshot"])
     n_modes = len({r["mode"] for r in recs})
-    fig.suptitle(f"Qwen3-8B on the deterministic TTE QA benchmark ({len(recs)//max(n_modes,1)} items × {n_modes} modes)",
+    fig.suptitle(f"Qwen3-8B on the deterministic recommendation QA benchmark ({len(recs)//max(n_modes,1)} items × {n_modes} modes)",
                  fontsize=13, fontweight="bold")
     fig.tight_layout(rect=(0, 0, 1, 0.96))
     out_dir = _REPO / "figures"
     out_dir.mkdir(exist_ok=True)
-    png = out_dir / "fig_tte_eval.png"
+    png = out_dir / "fig_reco_eval.png"
     fig.savefig(png, dpi=200)
-    fig.savefig(out_dir / "fig_tte_eval.pdf")
+    fig.savefig(out_dir / "fig_reco_eval.pdf")
     plt.close(fig)
     return png
 

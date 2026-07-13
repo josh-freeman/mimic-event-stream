@@ -8,8 +8,8 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from stream_builder.dedup import analyte_token, dedup_chart_lab_echoes
-from stream_builder.events import Event, Role, TimeResolution
+from mimic_event_stream.dedup import analyte_token, dedup_chart_lab_echoes
+from mimic_event_stream.events import Event, Role, TimeResolution
 
 T = datetime(2020, 1, 1, 12, 0)
 

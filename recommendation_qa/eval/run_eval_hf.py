@@ -1,4 +1,4 @@
-"""Transformers-backend fallback for the TTE eval (no vLLM / no llguidance).
+"""Transformers-backend fallback for the recommendation-QA eval (no vLLM / no llguidance).
 
 Same grading contract as run_eval.py (option log-probability, thinking +
 non-thinking, temp-0 greedy), but scores directly from HF `transformers` logits
@@ -7,8 +7,8 @@ Reuses the pure helpers + grading from run_eval.py / grade.py so behaviour and
 output schema are identical (predictions_<mode>.jsonl + summary.csv).
 
 CLI mirrors run_eval.py:
-  python -m tte.eval.run_eval_hf --qa-glob 'tte/data/task*_*.jsonl' \
-      --model Qwen/Qwen3-8B --mode nonthinking --out-dir tte/data/eval [--limit N]
+  python -m recommendation_qa.eval.run_eval_hf --qa-glob 'recommendation_qa/data/task*_*.jsonl' \
+      --model Qwen/Qwen3-8B --mode nonthinking --out-dir recommendation_qa/data/eval [--limit N]
 """
 from __future__ import annotations
 
@@ -18,13 +18,13 @@ import sys
 from pathlib import Path
 from typing import Dict, List, Sequence
 
-# Allow ``python tte/eval/run_eval_hf.py`` (script mode) to resolve ``tte``.
+# Allow ``python recommendation_qa/eval/run_eval_hf.py`` (script mode) to resolve ``tte``.
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
-from tte.eval import grade  # noqa: E402
-from tte.eval.run_eval import (  # noqa: E402
+from recommendation_qa.eval import grade  # noqa: E402
+from recommendation_qa.eval.run_eval import (  # noqa: E402
     apply_template,
     build_summary,
     build_user_content,
@@ -93,7 +93,7 @@ def evaluate_hf(items: List[dict], model: str, mode: str, max_thinking_tokens: i
             score_prompt = f"{base_prompt}{trace}</think>\n\nAnswer: **"
         else:
             # Qwen3 answers in markdown bold ("Answer: **A**"); the letter is the
-            # token right AFTER "**" (confirmed by tte/eval/_diag_prompt.py).
+            # token right AFTER "**" (confirmed by recommendation_qa/eval/_diag_prompt.py).
             score_prompt = f"{base_prompt}Answer: **"
 
         enc = tokenizer(score_prompt, return_tensors="pt", truncation=True,
@@ -132,10 +132,10 @@ def evaluate_hf(items: List[dict], model: str, mode: str, max_thinking_tokens: i
 def main(argv: Sequence[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--qa-glob", default="tte/data/task*_*.jsonl")
+    ap.add_argument("--qa-glob", default="recommendation_qa/data/task*_*.jsonl")
     ap.add_argument("--model", default="Qwen/Qwen3-8B")
     ap.add_argument("--mode", choices=["thinking", "nonthinking"], required=True)
-    ap.add_argument("--out-dir", default="tte/data/eval")
+    ap.add_argument("--out-dir", default="recommendation_qa/data/eval")
     ap.add_argument("--max-thinking-tokens", type=int, default=2048)
     ap.add_argument("--limit", type=int, default=None)
     args = ap.parse_args(argv)
