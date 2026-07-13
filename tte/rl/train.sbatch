@@ -2,7 +2,7 @@
 #SBATCH --job-name=tte-rl-train
 #SBATCH --partition=mit_normal_gpu
 #SBATCH --account=mit_general
-#SBATCH --gres=gpu:h200:4
+#SBATCH --gres=gpu:h200:2
 #SBATCH --cpus-per-task=16
 #SBATCH --mem=200G
 #SBATCH --time=06:00:00
