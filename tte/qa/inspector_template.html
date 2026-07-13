@@ -75,6 +75,19 @@
   .pending{border:1px dashed var(--line);border-radius:10px;padding:14px 16px;color:var(--muted);
     font-size:.84rem;background:var(--surface-2)}
 
+  .chart{width:100%;height:auto;display:block;margin:8px 0 2px;overflow:visible}
+  .chart .grid{stroke:var(--line);stroke-width:1}
+  .chart .axis{fill:var(--muted);font-size:11px}
+  .chart .axttl{fill:var(--muted);font-size:11px}
+  .chart .base{stroke:var(--muted);stroke-width:1.5;stroke-dasharray:5 4;opacity:.65}
+  .chart .baselbl{fill:var(--muted);font-size:10px;font-weight:600}
+  .chart .ln{fill:none;stroke-width:2}
+  .chart .mk{stroke:var(--surface);stroke-width:1.5}
+  .chart .endlbl{font-size:11px;font-weight:700}
+  .chart-legend{display:flex;gap:16px;flex-wrap:wrap;font-size:.78rem;color:var(--muted);margin:4px 0 2px}
+  .chart-legend .sw{display:inline-block;width:15px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+  .chart-note{font-size:.74rem;color:var(--muted);margin:2px 0 10px}
+
   .card{background:var(--surface);border:1px solid var(--line);border-radius:13px;box-shadow:var(--shadow);overflow:hidden}
   .card-top{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:13px 16px 11px;border-bottom:1px solid var(--line)}
   .badge{font-size:.7rem;font-weight:650;letter-spacing:.03em;padding:3px 8px;border-radius:6px;text-transform:uppercase}
@@ -251,6 +264,54 @@ function card(it,chain){
 }
 function h(txt){const d=document.createElement('div');d.className='group-h';d.textContent=txt;return d;}
 
+// Accuracy vs Qwen3 size — think mode, MIMIC-full, one line per task + baseline floor.
+function scalingChartSVG(rows, cols){
+  const sizeCols=cols.filter(c=>/^[0-9.]+B$/.test(c));
+  const n=sizeCols.length; if(n<2) return "";
+  const SERIES=[
+    {task:"action prediction", label:"action", color:"var(--act)"},
+    {task:"test prediction", label:"test", color:"var(--cond)"},
+    {task:"multiturn action", label:"multi-turn", color:"var(--label)"},
+  ];
+  const pick=t=>rows.find(r=>r.task===t && r.dataset==="mimic4_full" && r.mode==="think" && r.scope==="per_item");
+  const W=680,H=340,padL=44,padR=104,padT=16,padB=40, ymax=0.35;
+  const pw=W-padL-padR, ph=H-padT-padB;
+  const X=i=>padL+pw*(i/(n-1)), Y=v=>padT+ph*(1-Math.min(v,ymax)/ymax);
+  let svg=`<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Accuracy vs model size">`;
+  // y grid + ticks
+  for(const t of [0,0.1,0.2,0.3]){
+    const y=Y(t);
+    svg+=`<line class="grid" x1="${padL}" y1="${y}" x2="${W-padR}" y2="${y}"/>`+
+         `<text class="axis" x="${padL-8}" y="${y+4}" text-anchor="end">${t.toFixed(1)}</text>`;
+  }
+  // x ticks (sizes)
+  sizeCols.forEach((s,i)=>{svg+=`<text class="axis" x="${X(i)}" y="${H-padB+18}" text-anchor="middle">${esc(s)}</text>`;});
+  svg+=`<text class="axttl" x="${padL+pw/2}" y="${H-4}" text-anchor="middle">Qwen3 size (B params)</text>`;
+  svg+=`<text class="axttl" x="12" y="${padT+ph/2}" text-anchor="middle" transform="rotate(-90 12 ${padT+ph/2})">accuracy</text>`;
+  // majority baseline (from the action row)
+  const baseRow=pick("action prediction");
+  const base=baseRow?parseFloat(baseRow.majority):NaN;
+  if(!isNaN(base)){
+    svg+=`<line class="base" x1="${padL}" y1="${Y(base)}" x2="${W-padR}" y2="${Y(base)}"/>`+
+         `<text class="baselbl" x="${W-padR+6}" y="${Y(base)+3}">majority ${base.toFixed(2)}</text>`;
+  }
+  // series
+  for(const s of SERIES){
+    const row=pick(s.task); if(!row) continue;
+    const pts=sizeCols.map((c,i)=>({x:X(i), y:Y(parseFloat(row[c])), v:parseFloat(row[c])})).filter(p=>!isNaN(p.v));
+    if(!pts.length) continue;
+    svg+=`<polyline class="ln" style="stroke:${s.color}" points="${pts.map(p=>p.x+','+p.y).join(' ')}"/>`;
+    pts.forEach(p=>{svg+=`<circle class="mk" cx="${p.x}" cy="${p.y}" r="4.5" style="fill:${s.color}"/>`;});
+    const last=pts[pts.length-1];
+    svg+=`<text class="endlbl" x="${last.x+8}" y="${last.y+4}" style="fill:${s.color}">${s.label}</text>`;
+  }
+  svg+=`</svg>`;
+  const legend=SERIES.map(s=>`<span><span class="sw" style="background:${s.color}"></span>${s.label}</span>`).join("")+
+    `<span><span class="sw" style="background:var(--muted)"></span>majority baseline</span>`;
+  return `<div class="chart-legend">${legend}</div>${svg}`+
+    `<p class="chart-note">Think mode, MIMIC-full, per-item. Flat across a 23× size range and pinned at the majority floor — scale alone does not solve these tasks. (nothink collapses further; see the table.)</p>`;
+}
+
 function scalingPanel(){
   const p=document.createElement('section'); p.className='panel'; p.dataset.task='all';
   if(!DATA.scaling || !DATA.scaling.rows || !DATA.scaling.rows.length){
@@ -261,6 +322,7 @@ function scalingPanel(){
   const thead='<tr>'+cols.map(c=>`<th>${esc(c)}</th>`).join('')+'</tr>';
   const body=rows.map(r=>'<tr>'+cols.map((c,i)=>`<td class="${i?'num':''}">${esc(r[c])}</td>`).join('')+'</tr>').join('');
   p.innerHTML=`<h2>Qwen3 scaling results</h2><p>${esc(DATA.scaling.note||'')}</p>`+
+    scalingChartSVG(rows, cols)+
     `<div class="scroll"><table><thead>${thead}</thead><tbody>${body}</tbody></table></div>`;
   return p;
 }

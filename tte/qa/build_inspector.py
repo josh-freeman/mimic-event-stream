@@ -83,14 +83,14 @@ def _scaling() -> dict:
         return float(mm.group(1)) if mm else 0.0
 
     sizes = sorted({size(r["model"]) for r in rows})
-    cols = ["task", "dataset", "mode", "scope", "majority"] + [f"{s}B" for s in sizes]
+    cols = ["task", "dataset", "mode", "scope", "majority"] + [f"{s:g}B" for s in sizes]
     grouped: dict[tuple, dict] = {}
     for r in rows:
         key = (r["task_id"], r["dataset"], r["mode"], r["scope"])
         g = grouped.setdefault(key, {"task": r["task_id"].replace("_", " "),
             "dataset": r["dataset"], "mode": r["mode"], "scope": r["scope"],
             "majority": r.get("majority_baseline", "")})
-        g[f"{size(r['model'])}B"] = r["accuracy"]
+        g[f"{size(r['model']):g}B"] = r["accuracy"]
     out = [{c: g.get(c, "") for c in cols} for g in
            sorted(grouped.values(), key=lambda x: (x["task"], x["dataset"], x["mode"], x["scope"]))]
     return {"columns": cols, "rows": out,
