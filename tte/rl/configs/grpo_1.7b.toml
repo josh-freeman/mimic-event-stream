@@ -1,7 +1,7 @@
 # GRPO RL on single-turn action prediction — Qwen3-1.7B (PoC).
 # `uv run rl @ tte/rl/configs/grpo_1.7b.toml` (run from the prime-rl checkout, with our
 # mimic-action env installed). Trainer + vLLM inference colocate on one H100 node.
-max_steps = 80
+max_steps = 40
 seq_len = 4096
 
 [model]
@@ -12,7 +12,7 @@ project = "tte-rl"
 name = "action-grpo-1.7b"
 
 [orchestrator]
-batch_size = 64          # unique prompts per step
+batch_size = 32          # unique prompts per step (sized to fit 6h on 2×H200)
 group_size = 8           # GRPO rollouts per prompt (group-relative advantage)
 
 [orchestrator.algo]
