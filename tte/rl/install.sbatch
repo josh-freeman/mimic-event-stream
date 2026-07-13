@@ -26,7 +26,15 @@ git submodule set-url deps/research-environments https://github.com/PrimeIntelle
 git submodule update --init --recursive deps/verifiers deps/renderers deps/pydantic-config
 git submodule update --init --recursive deps/research-environments || echo "WARN: research-environments not fetched (optional)"
 
-uv sync --all-extras
+# mooncake-transfer-engine (disaggregated multi-node KV transfer; unused single-node) is
+# a core dep pinned >=0.3.10.post2, but those wheels need glibc>=2.35 and this cluster is
+# glibc 2.28. Override to the newest wheel that still supports manylinux_2_17 (=2.28-ok).
+# It's never imported on the single-node `rl` path, so the older version is harmless.
+if ! grep -q "override-dependencies" pyproject.toml; then
+  sed -i '/^\[tool.uv\]/a override-dependencies = ["mooncake-transfer-engine==0.3.8.post1"]' pyproject.toml
+fi
+# Drop --all-extras (it pulls the whole benchmark-env catalogue we don't need); keep flash-attn.
+uv sync --extra flash-attn
 # Install our environment into prime-rl's venv (editable, points at the repo copy).
 uv pip install -e "$ENV_SRC"
 uv run python -c "import mimic_action, verifiers; print('mimic_action + verifiers import OK')"
