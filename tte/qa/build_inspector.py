@@ -106,6 +106,12 @@ def _traces() -> dict:
     return json.loads(p.read_text())
 
 
+def _rl() -> dict:
+    """RL PoC reward summary (from the GRPO run), or {} if not run yet."""
+    p = _DATA / "eval" / "rl_summary.json"
+    return json.loads(p.read_text()) if p.exists() else {}
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--out", required=True)
@@ -130,7 +136,7 @@ def main() -> None:
         it["tags"] = _tags(it)
 
     data = {"action": action, "test": test, "chains": sel_chains,
-            "scaling": _scaling(), "traces": _traces()}
+            "scaling": _scaling(), "traces": _traces(), "rl": _rl()}
     blob = json.dumps(data, separators=(",", ":"))
     assert "</script>" not in blob
     html = _TEMPLATE.read_text().replace("__DATA__", blob)

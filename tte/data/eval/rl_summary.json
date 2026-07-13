@@ -1,0 +1,220 @@
+{
+ "run": "grpo_1.7b",
+ "model": "Qwen/Qwen3-1.7B",
+ "task": "action_prediction (single-turn)",
+ "algo": "GRPO",
+ "group_size": 8,
+ "batch_size": 32,
+ "steps": 40,
+ "max_completion_tokens": 512,
+ "reward_note": "reward = 1.0*correct + 0.1*has_letter (max 1.1); random+format \u2248 0.35",
+ "train_reward": [
+  {
+   "step": 1,
+   "reward": 0.1256,
+   "trunc": 100.0
+  },
+  {
+   "step": 2,
+   "reward": 0.1385,
+   "trunc": 100.0
+  },
+  {
+   "step": 3,
+   "reward": 0.1,
+   "trunc": 100.0
+  },
+  {
+   "step": 4,
+   "reward": 0.2667,
+   "trunc": 100.0
+  },
+  {
+   "step": 5,
+   "reward": 0.1625,
+   "trunc": 100.0
+  },
+  {
+   "step": 6,
+   "reward": 0.1313,
+   "trunc": 100.0
+  },
+  {
+   "step": 7,
+   "reward": 0.1645,
+   "trunc": 100.0
+  },
+  {
+   "step": 8,
+   "reward": 0.1606,
+   "trunc": 100.0
+  },
+  {
+   "step": 9,
+   "reward": 0.2071,
+   "trunc": 100.0
+  },
+  {
+   "step": 10,
+   "reward": 0.1,
+   "trunc": 100.0
+  },
+  {
+   "step": 11,
+   "reward": 0.1625,
+   "trunc": 100.0
+  },
+  {
+   "step": 12,
+   "reward": 0.1968,
+   "trunc": 100.0
+  },
+  {
+   "step": 13,
+   "reward": 0.1303,
+   "trunc": 100.0
+  },
+  {
+   "step": 14,
+   "reward": 0.1313,
+   "trunc": 100.0
+  },
+  {
+   "step": 15,
+   "reward": 0.1,
+   "trunc": 100.0
+  },
+  {
+   "step": 16,
+   "reward": 0.2935,
+   "trunc": 100.0
+  },
+  {
+   "step": 17,
+   "reward": 0.1938,
+   "trunc": 100.0
+  },
+  {
+   "step": 18,
+   "reward": 0.1,
+   "trunc": 100.0
+  },
+  {
+   "step": 19,
+   "reward": 0.1323,
+   "trunc": 100.0
+  },
+  {
+   "step": 20,
+   "reward": 0.1303,
+   "trunc": 100.0
+  },
+  {
+   "step": 21,
+   "reward": 0.1323,
+   "trunc": 96.8
+  },
+  {
+   "step": 22,
+   "reward": 0.1,
+   "trunc": 100.0
+  },
+  {
+   "step": 23,
+   "reward": 0.1333,
+   "trunc": 100.0
+  },
+  {
+   "step": 24,
+   "reward": 0.1303,
+   "trunc": 100.0
+  },
+  {
+   "step": 25,
+   "reward": 0.2212,
+   "trunc": 100.0
+  },
+  {
+   "step": 26,
+   "reward": 0.1,
+   "trunc": 100.0
+  },
+  {
+   "step": 27,
+   "reward": 0.1303,
+   "trunc": 100.0
+  },
+  {
+   "step": 28,
+   "reward": 0.1938,
+   "trunc": 100.0
+  },
+  {
+   "step": 29,
+   "reward": 0.1625,
+   "trunc": 96.9
+  },
+  {
+   "step": 30,
+   "reward": 0.1625,
+   "trunc": 100.0
+  },
+  {
+   "step": 31,
+   "reward": 0.1968,
+   "trunc": 100.0
+  },
+  {
+   "step": 32,
+   "reward": 0.1,
+   "trunc": 100.0
+  },
+  {
+   "step": 33,
+   "reward": 0.225,
+   "trunc": 100.0
+  },
+  {
+   "step": 34,
+   "reward": 0.1,
+   "trunc": 100.0
+  },
+  {
+   "step": 35,
+   "reward": 0.2212,
+   "trunc": 100.0
+  },
+  {
+   "step": 36,
+   "reward": 0.1,
+   "trunc": 100.0
+  },
+  {
+   "step": 37,
+   "reward": 0.1,
+   "trunc": 100.0
+  },
+  {
+   "step": 38,
+   "reward": 0.1,
+   "trunc": 100.0
+  },
+  {
+   "step": 39,
+   "reward": 0.225,
+   "trunc": 100.0
+  },
+  {
+   "step": 40,
+   "reward": 0.2724,
+   "trunc": 100.0
+  }
+ ],
+ "eval_reward": [
+  {
+   "step": 1,
+   "reward": 0.1781
+  }
+ ],
+ "finding": "GRPO ran end-to-end with zero errors, but max_completion_tokens=512 < the model's ~1400-token reasoning \u2192 Truncation 100% (completions cut before the answer). Train reward stays flat/format-dominated (~0.13\u20130.16), held-out eval reward 0.178. Truncation-limited, so inconclusive as an RL test \u2014 rerun with a larger completion budget in progress."
+}

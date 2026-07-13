@@ -360,6 +360,37 @@ function scalingChartSVG(rows, cols){
     `<p class="chart-note">Think mode, MIMIC-full, per-item. Flat across a 23× size range and pinned at the majority floor — scale alone does not solve these tasks. (nothink collapses further; see the table.)</p>`;
 }
 
+function rlPanel(){
+  const R=DATA.rl; if(!R||!R.train_reward||!R.train_reward.length) return null;
+  const p=document.createElement('section'); p.className='panel'; p.dataset.task='all';
+  const steps=R.train_reward, ev=(R.eval_reward||[]);
+  const W=680,H=260,padL=44,padR=90,padT=14,padB=34, ymax=0.4;
+  const n=steps.length, pw=W-padL-padR, ph=H-padT-padB;
+  const X=i=>padL+pw*(i/Math.max(1,n-1)), Y=v=>padT+ph*(1-Math.min(v,ymax)/ymax);
+  let svg=`<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="GRPO reward per step">`;
+  for(const t of [0,0.1,0.2,0.3,0.4]){const y=Y(t);
+    svg+=`<line class="grid" x1="${padL}" y1="${y}" x2="${W-padR}" y2="${y}"/>`+
+         `<text class="axis" x="${padL-8}" y="${y+4}" text-anchor="end">${t.toFixed(1)}</text>`;}
+  // random+format reference (~0.35)
+  const ref=0.35; svg+=`<line class="base" x1="${padL}" y1="${Y(ref)}" x2="${W-padR}" y2="${Y(ref)}"/>`+
+    `<text class="baselbl" x="${W-padR+6}" y="${Y(ref)+3}">random+format ${ref}</text>`;
+  const pts=steps.map(s=>({x:X(s.step-1), y:Y(s.reward)}));
+  svg+=`<polyline class="ln" style="stroke:var(--act)" points="${pts.map(p=>p.x+','+p.y).join(' ')}"/>`;
+  pts.forEach(p=>{svg+=`<circle class="mk" cx="${p.x}" cy="${p.y}" r="2.6" style="fill:var(--act)"/>`;});
+  svg+=`<text class="endlbl" x="${pts[pts.length-1].x+7}" y="${pts[pts.length-1].y+4}" style="fill:var(--act)">train reward</text>`;
+  ev.forEach(e=>{const x=X(e.step-1),y=Y(e.reward);
+    svg+=`<circle cx="${x}" cy="${y}" r="5" style="fill:var(--cond)"/>`+
+      `<text class="endlbl" x="${x+8}" y="${y+4}" style="fill:var(--cond)">held-out eval ${e.reward}</text>`;});
+  svg+=`<text class="axttl" x="${padL+pw/2}" y="${H-4}" text-anchor="middle">GRPO step</text></svg>`;
+  const facts=[["algo",R.algo],["model",(R.model||'').split('/').pop()],["group_size",R.group_size],
+    ["steps",R.steps],["reward","1·correct + 0.1·has-letter"],["truncation","100% ⚠"]];
+  const chips=facts.map(([k,v])=>`<span class="k">${esc(k)}</span><span class="pill">${esc(String(v))}</span>`).join("");
+  p.innerHTML=`<h2>RL PoC — GRPO on Qwen3-1.7B (action prediction)</h2>`+
+    `<div class="pending" style="border-color:var(--warn);color:var(--ink)">${esc(R.finding||'')}</div>`+
+    svg+`<div class="kv" style="margin-top:10px">${chips}</div>`;
+  return p;
+}
+
 function scalingPanel(){
   const p=document.createElement('section'); p.className='panel'; p.dataset.task='all';
   if(!DATA.scaling || !DATA.scaling.rows || !DATA.scaling.rows.length){
@@ -376,6 +407,7 @@ function scalingPanel(){
 }
 
 function build(){
+  const rp=rlPanel(); if(rp) app.appendChild(rp);
   app.appendChild(scalingPanel());
   const ts=tracesSection(); if(ts) app.appendChild(ts);
   app.appendChild(h('Action · next intervention')); DATA.action.forEach(it=>app.appendChild(card(it)));
