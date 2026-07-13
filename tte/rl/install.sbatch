@@ -30,9 +30,11 @@ git submodule update --init --recursive deps/research-environments || echo "WARN
 # a core dep pinned >=0.3.10.post2, but those wheels need glibc>=2.35 and this cluster is
 # glibc 2.28. Override to the newest wheel that still supports manylinux_2_17 (=2.28-ok).
 # It's never imported on the single-node `rl` path, so the older version is harmless.
-if ! grep -q "override-dependencies" pyproject.toml; then
-  sed -i '/^\[tool.uv\]/a override-dependencies = ["mooncake-transfer-engine==0.3.8.post1"]' pyproject.toml
+# prime-rl already has a `[tool.uv] override-dependencies` array — APPEND into it.
+if ! grep -q "mooncake-transfer-engine==" pyproject.toml; then
+  sed -i '/^override-dependencies = \[/a\    "mooncake-transfer-engine==0.3.8.post1",' pyproject.toml
 fi
+grep -n "mooncake-transfer-engine==" pyproject.toml || { echo "ERROR: mooncake override not applied"; exit 1; }
 # Drop --all-extras (it pulls the whole benchmark-env catalogue we don't need); keep flash-attn.
 uv sync --extra flash-attn
 # Install our environment into prime-rl's venv (editable, points at the repo copy).
