@@ -6,9 +6,17 @@ venv without the `tte` package. The prompt+answer are precomputed by
 grades the model's generated answer letter.
 
 Reward = 1.0 if the parsed answer letter == the observed-next action letter, else 0.0,
-plus a 0.1 format bonus for emitting exactly one valid option letter. Config selects the
-split via `args`, e.g. `args = { data_dir = "...", split = "train" }` and a separate
-eval entry with `split = "eval"` (prime-rl env-id reuse for held-out eval).
+plus a 0.1 format bonus for emitting a valid option letter in the answer zone. Config
+selects the split via `args`, e.g. `args = { data_dir = "...", split = "train" }` and a
+separate eval entry with `split = "eval"` (prime-rl env-id reuse for held-out eval).
+
+The answer is parsed ONLY from the post-reasoning "answer zone" — the text after a single
+well-formed </think> (or the whole completion when no <think> is used). Completions with
+malformed reasoning (unclosed or repeated <think>, which the 1.7B policy emits ~78% of the
+time) yield no answer and score 0. This stops the earlier failure mode where the grader
+scooped the *last A–E letter anywhere in the chain-of-thought* — so a truncated ramble that
+merely mentioned an option last was scored "correct". The reward now requires the model to
+close its reasoning and state an answer.
 """
 from __future__ import annotations
 
@@ -20,6 +28,7 @@ import verifiers as vf
 from datasets import Dataset
 
 _LETTER = re.compile(r"\b([A-E])\b")
+_THINK_BLOCK = re.compile(r"<think>(.*?)</think>", re.S)
 
 
 def _completion_text(completion) -> str:
@@ -32,9 +41,27 @@ def _completion_text(completion) -> str:
     return ""
 
 
+def _answer_zone(text: str) -> str | None:
+    """The region the answer must come from: text after a single well-formed </think>,
+    or the whole text when no <think> is used. None when reasoning is malformed (unclosed
+    or repeated <think>), so letters buried in the chain-of-thought cannot be mined."""
+    opens, closes = text.count("<think>"), text.count("</think>")
+    if opens == 0 and closes == 0:
+        return text
+    if opens == 1 and closes == 1:
+        m = _THINK_BLOCK.search(text)
+        if m and m.group(1).strip():
+            return text[m.end():]
+    return None
+
+
 def extract_letter(text: str) -> str:
-    """The last standalone option letter A–E in the text (deterministic), else ''."""
-    matches = _LETTER.findall(_completion_text(text) if not isinstance(text, str) else text)
+    """The answer letter: the last A–E in the answer zone only (post-reasoning), else ''."""
+    raw = _completion_text(text) if not isinstance(text, str) else text
+    zone = _answer_zone(raw)
+    if zone is None:
+        return ""
+    matches = _LETTER.findall(zone)
     return matches[-1] if matches else ""
 
 
