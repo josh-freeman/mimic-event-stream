@@ -54,8 +54,13 @@ def main() -> None:
             if kept >= args.keep_per_item:
                 break
             if extract_letter(comp.text) == r["answer"]:
-                sft.append({"prompt": r["question"], "completion": comp.text.strip(),
-                            "qa_id": r["qa_id"]})
+                # store as chat messages incl. the system prompt, so SFT trains on the SAME
+                # context the RL env presents (system=SYSTEM_PROMPT, user=question).
+                sft.append({"messages": [
+                    {"role": "system", "content": SYSTEM_PROMPT},
+                    {"role": "user", "content": r["question"]},
+                    {"role": "assistant", "content": comp.text.strip()},
+                ], "qa_id": r["qa_id"]})
                 kept += 1
         n_items_covered += kept > 0
 

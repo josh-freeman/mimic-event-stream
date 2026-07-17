@@ -26,7 +26,14 @@ export CPATH="${PYINC}${CPATH:+:$CPATH}" C_INCLUDE_PATH="${PYINC}${C_INCLUDE_PAT
 uv run python - <<'PY'
 import pyarrow.parquet as pq, sys
 rows = pq.read_table("/orcd/pool/007/joshinou/tte_rl_data/sft/train.parquet").to_pylist()
-mal = sum(r["completion"].count("<think>") != 1 or r["completion"].count("</think>") != 1 for r in rows)
+def assistant(r):
+    if "completion" in r and r["completion"] is not None:
+        return r["completion"]
+    for m in r.get("messages", []):
+        if m.get("role") == "assistant":
+            return m.get("content", "")
+    return ""
+mal = sum(assistant(r).count("<think>") != 1 or assistant(r).count("</think>") != 1 for r in rows)
 frac = mal / max(1, len(rows))
 print(f"[gate] SFT rows={len(rows)} malformed_think={frac:.1%}")
 if len(rows) < 200 or frac > 0.10:
