@@ -3,6 +3,9 @@
 #SBATCH --partition=mit_normal_gpu
 #SBATCH --account=mit_general
 #SBATCH --gres=gpu:h200:2
+# node3100 has a persistent leaked GPU proc (~12/140 GiB free) that fails vLLM
+# startup — killed jobs 18075899 and 18162828 identically. Exclude it.
+#SBATCH --exclude=node3100
 #SBATCH --cpus-per-task=16
 #SBATCH --mem=200G
 #SBATCH --time=06:00:00
