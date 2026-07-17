@@ -12,16 +12,12 @@ from __future__ import annotations
 
 import argparse
 import json
-import re
 from pathlib import Path
 
-_LETTER = re.compile(r"\b([A-E])\b")
-
-
-def _answer(text: str) -> str:
-    tail = text.split("</think>")[-1] if "</think>" in text else text
-    m = _LETTER.findall(tail) or _LETTER.findall(text)
-    return m[-1] if m else ""
+# Single source of truth for the answer parser AND the format system-prompt: the installed
+# mimic-action env. Keeps SFT filtering byte-identical to what the RL reward will grade, so
+# SFT only keeps trajectories that end in a parseable `Answer: X`.
+from mimic_action import SYSTEM_PROMPT, extract_letter
 
 
 def main() -> None:
@@ -42,8 +38,9 @@ def main() -> None:
     llm = LLM(model=args.model, dtype="bfloat16")
     tok = llm.get_tokenizer()
     prompts = [
-        tok.apply_chat_template([{"role": "user", "content": r["question"]}],
-                                tokenize=False, add_generation_prompt=True, enable_thinking=True)
+        tok.apply_chat_template(
+            [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": r["question"]}],
+            tokenize=False, add_generation_prompt=True, enable_thinking=True)
         for r in rows
     ]
     outs = llm.generate(prompts, SamplingParams(
@@ -56,7 +53,7 @@ def main() -> None:
         for comp in o.outputs:
             if kept >= args.keep_per_item:
                 break
-            if _answer(comp.text) == r["answer"]:
+            if extract_letter(comp.text) == r["answer"]:
                 sft.append({"prompt": r["question"], "completion": comp.text.strip(),
                             "qa_id": r["qa_id"]})
                 kept += 1

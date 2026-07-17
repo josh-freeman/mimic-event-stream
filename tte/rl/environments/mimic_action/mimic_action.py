@@ -6,17 +6,16 @@ venv without the `tte` package. The prompt+answer are precomputed by
 grades the model's generated answer letter.
 
 Reward = 1.0 if the parsed answer letter == the observed-next action letter, else 0.0,
-plus a 0.1 format bonus for emitting a valid option letter in the answer zone. Config
-selects the split via `args`, e.g. `args = { data_dir = "...", split = "train" }` and a
-separate eval entry with `split = "eval"` (prime-rl env-id reuse for held-out eval).
+plus a 0.1 format bonus for emitting a valid answer. Config selects the split via `args`,
+e.g. `args = { data_dir = "...", split = "train" }` and a separate eval entry with
+`split = "eval"` (prime-rl env-id reuse for held-out eval).
 
-The answer is parsed ONLY from the post-reasoning "answer zone" — the text after a single
-well-formed </think> (or the whole completion when no <think> is used). Completions with
-malformed reasoning (unclosed or repeated <think>, which the 1.7B policy emits ~78% of the
-time) yield no answer and score 0. This stops the earlier failure mode where the grader
-scooped the *last A–E letter anywhere in the chain-of-thought* — so a truncated ramble that
-merely mentioned an option last was scored "correct". The reward now requires the model to
-close its reasoning and state an answer.
+FORMAT CONTRACT (must stay identical to eval_ceiling.py / gen_sft_data.py): the policy is
+instructed via SYSTEM_PROMPT to end its reply with a line `Answer: X`. The grader parses the
+last `Answer: X` (after stripping any reasoning), falling back to the FIRST standalone A-E
+letter — never the last stray letter in the explanation, which previously let a rambling
+non-answer that merely mentioned an option last be scored "correct". Keep this parser, the
+SYSTEM_PROMPT, and the counterparts in gen_sft_data.py / eval_ceiling.py in sync.
 """
 from __future__ import annotations
 
@@ -27,8 +26,16 @@ from pathlib import Path
 import verifiers as vf
 from datasets import Dataset
 
+# matches "Answer: C", "answer is E", "the answer is A", "answer = D" -- but NOT "option A"
+_ANSWER = re.compile(r"answer\s*(?:is|:|=|-)?\s*\**\s*([A-E])\b", re.I)
 _LETTER = re.compile(r"\b([A-E])\b")
-_THINK_BLOCK = re.compile(r"<think>(.*?)</think>", re.S)
+
+SYSTEM_PROMPT = (
+    "You are a clinical decision model. You receive a patient's role-tagged event timeline "
+    "up to a decision point and five options (A-E); exactly one is the actual next recorded "
+    "action. Reason briefly if useful, then end your reply with a line in EXACTLY this "
+    "format:\nAnswer: X\nwhere X is one of A, B, C, D, or E. Output nothing after that line."
+)
 
 
 def _completion_text(completion) -> str:
@@ -41,28 +48,16 @@ def _completion_text(completion) -> str:
     return ""
 
 
-def _answer_zone(text: str) -> str | None:
-    """The region the answer must come from: text after a single well-formed </think>,
-    or the whole text when no <think> is used. None when reasoning is malformed (unclosed
-    or repeated <think>), so letters buried in the chain-of-thought cannot be mined."""
-    opens, closes = text.count("<think>"), text.count("</think>")
-    if opens == 0 and closes == 0:
-        return text
-    if opens == 1 and closes == 1:
-        m = _THINK_BLOCK.search(text)
-        if m and m.group(1).strip():
-            return text[m.end():]
-    return None
-
-
 def extract_letter(text: str) -> str:
-    """The answer letter: the last A–E in the answer zone only (post-reasoning), else ''."""
+    """Parse the declared answer: the last `Answer: X` after any reasoning, else the FIRST
+    standalone A-E letter. Empty string when nothing parseable is present."""
     raw = _completion_text(text) if not isinstance(text, str) else text
-    zone = _answer_zone(raw)
-    if zone is None:
-        return ""
-    matches = _LETTER.findall(zone)
-    return matches[-1] if matches else ""
+    zone = re.split(r"</think>", raw)[-1] if "</think>" in raw else raw
+    ms = _ANSWER.findall(zone)
+    if ms:
+        return ms[-1].upper()
+    hits = _LETTER.findall(zone)
+    return hits[0].upper() if hits else ""
 
 
 def load_environment(data_dir: str = ".", split: str = "train", num_examples: int = -1, **kwargs):
@@ -80,7 +75,8 @@ def load_environment(data_dir: str = ".", split: str = "train", num_examples: in
         return 1.0 if extract_letter(_completion_text(completion)) == answer else 0.0
 
     def format_letter(completion, **_) -> float:
-        return 0.1 if extract_letter(_completion_text(completion)) in "ABCDE" else 0.0
+        x = extract_letter(_completion_text(completion))
+        return 0.1 if (len(x) == 1 and x in "ABCDE") else 0.0
 
     rubric = vf.Rubric(funcs=[correct_answer, format_letter], weights=[1.0, 1.0], parser=parser)
-    return vf.SingleTurnEnv(dataset=dataset, system_prompt="", parser=parser, rubric=rubric)
+    return vf.SingleTurnEnv(dataset=dataset, system_prompt=SYSTEM_PROMPT, parser=parser, rubric=rubric)
