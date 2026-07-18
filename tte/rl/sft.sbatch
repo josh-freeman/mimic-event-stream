@@ -2,10 +2,10 @@
 #SBATCH --job-name=tte-sft
 #SBATCH --partition=mit_normal_gpu
 #SBATCH --account=mit_general
-#SBATCH --gres=gpu:h200:2
+#SBATCH --gres=gpu:h200:1
 #SBATCH --exclude=node3100
-#SBATCH --cpus-per-task=16
-#SBATCH --mem=200G
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=128G
 #SBATCH --time=03:00:00
 #SBATCH --output=/orcd/pool/007/joshinou/prime-rl/sft_%j.log
 #
