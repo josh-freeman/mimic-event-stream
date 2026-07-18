@@ -1,0 +1,30 @@
+# Direct label-SFT learnability probe with timepoint checkpoints, for a shortcut audit:
+# does options-only (timeline-ablated) accuracy climb across training? = cheating grows.
+max_steps = 1500
+
+[model]
+name = "Qwen/Qwen3-1.7B"
+
+[data]
+name = "/orcd/pool/007/joshinou/tte_rl_data/sft_direct"
+seq_len = 3072
+batch_size = 16
+
+[val]
+interval = 100
+eval_on_start = true
+
+[val.data]
+name = "/orcd/pool/007/joshinou/tte_rl_data/sft_direct_val"
+seq_len = 3072
+batch_size = 128
+
+[wandb]
+project = "tte-sft-direct"
+name = "direct-1.7b"
+
+[ckpt]
+interval = 300        # checkpoints at step 300/600/900/1200/1500
+
+[optim]
+lr = 1e-5
