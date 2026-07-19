@@ -32,9 +32,9 @@ _LETTER = re.compile(r"\b([A-E])\b")
 
 SYSTEM_PROMPT = (
     "You are a clinical decision model. You receive a patient's role-tagged event timeline "
-    "up to a decision point and five options (A-E); exactly one is the actual next recorded "
+    "up to a decision point and four options (A-D); exactly one is the actual next recorded "
     "action. Reason briefly if useful, then end your reply with a line in EXACTLY this "
-    "format:\nAnswer: X\nwhere X is one of A, B, C, D, or E. Output nothing after that line."
+    "format:\nAnswer: X\nwhere X is one of A, B, C, or D. Output nothing after that line."
 )
 
 
@@ -76,7 +76,7 @@ def load_environment(data_dir: str = ".", split: str = "train", num_examples: in
 
     def format_letter(completion, **_) -> float:
         x = extract_letter(_completion_text(completion))
-        return 0.1 if (len(x) == 1 and x in "ABCDE") else 0.0
+        return 0.1 if (len(x) == 1 and x in "ABCD") else 0.0
 
     rubric = vf.Rubric(funcs=[correct_answer, format_letter], weights=[1.0, 1.0], parser=parser)
     return vf.SingleTurnEnv(dataset=dataset, system_prompt=SYSTEM_PROMPT, parser=parser, rubric=rubric)
