@@ -52,7 +52,18 @@ def test_completion_validation_is_strict():
     assert validate_completion(leaked, "B")[1] == "discloses_answer_conditioning"
     assert validate_completion("Very short.\nAnswer: B", "B")[1] == "reasoning_too_short"
     reasoning, answer = split_completion("<think>Detailed grounded rationale with enough words to pass elsewhere.</think>\nAnswer: D")
-    assert reasoning == "Detailed grounded rationale with enough words to pass elsewhere."
+    assert reasoning == ""
+    assert answer == "D"
+
+    qwen_output = (
+        "private scratch work that should not be distilled</think>\n\n"
+        "The visible timeline supports this action through recent workflow and ordering evidence. "
+        "This is the concise rationale that should be retained.\nAnswer: D"
+    )
+    assert validate_completion(qwen_output, "D") == (True, "ok")
+    reasoning, answer = split_completion(qwen_output)
+    assert reasoning.startswith("The visible timeline supports")
+    assert "private scratch work" not in reasoning
     assert answer == "D"
 
 

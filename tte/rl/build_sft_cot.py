@@ -51,14 +51,21 @@ _REFUSAL = re.compile(r"\b(?:I cannot|I can't|unable to|cannot determine|insuffi
 
 
 def split_completion(text: str) -> tuple[str, str]:
-    """Split a validated Qwen completion into reasoning and terminal answer."""
+    """Split a Qwen completion into its visible rationale and terminal answer.
+
+    With thinking enabled, the generation prompt already contains ``<think>`` and
+    vLLM returns ``internal work</think>visible response``.  The internal work is
+    teacher scratch space, not the rationale we want to distill, so retain only
+    the text after the final closing tag.
+    """
     completion = text.strip()
     final = _FINAL_ANSWER.search(completion)
     if final is None:  # This helper is deliberately strict even when called directly.
         raise ValueError("completion has no terminal answer")
     reasoning = completion[:final.start()].strip()
+    if re.search(r"</think>", reasoning, re.I):
+        reasoning = re.split(r"</think>", reasoning, flags=re.I)[-1]
     reasoning = re.sub(r"^\s*<think>\s*", "", reasoning, flags=re.I)
-    reasoning = re.sub(r"\s*</think>\s*$", "", reasoning, flags=re.I)
     return reasoning.strip(), final.group(1).upper()
 
 
@@ -96,11 +103,12 @@ def validate_completion(
         return False, "missing_final_answer"
     if final.group(1).upper() != answer.upper():
         return False, "wrong_answer"
-    if len(_ANY_ANSWER.findall(completion)) != 1:
-        return False, "multiple_answers"
     reasoning, _ = split_completion(completion)
     if re.search(r"</?think>", reasoning, re.I):
         return False, "malformed_thinking_tags"
+    visible_completion = f"{reasoning}\nAnswer: {final.group(1).upper()}"
+    if len(_ANY_ANSWER.findall(visible_completion)) != 1:
+        return False, "multiple_answers"
     if _DISCLOSURE.search(reasoning):
         return False, "discloses_answer_conditioning"
     if _REFUSAL.search(reasoning):
@@ -248,6 +256,7 @@ def main() -> None:
     out = Path(args.out_dir)
     out.mkdir(parents=True, exist_ok=True)
     generations_path = out / "generations.jsonl"
+    rejections_path = out / "rejections.jsonl"
     loaded = _load_accepted(generations_path)
     answers = {row["qa_id"]: row["answer"] for row in rows}
     invalid_resumed: Counter[str] = Counter()
@@ -297,18 +306,34 @@ def main() -> None:
             ]
             outputs = llm.generate(prompts, sampling)
             newly_accepted: list[dict] = []
+            new_rejections: list[dict] = []
             for row, output in zip(batch, outputs):
                 chosen = None
                 reasons: list[str] = []
-                for candidate in output.outputs:
+                for sample_index, candidate in enumerate(output.outputs):
                     if candidate.finish_reason == "length":
-                        reasons.append("truncated")
+                        reason = "truncated"
+                        reasons.append(reason)
+                        new_rejections.append({
+                            "qa_id": row["qa_id"],
+                            "sample_index": sample_index,
+                            "reason": reason,
+                            "finish_reason": candidate.finish_reason,
+                            "completion": candidate.text,
+                        })
                         continue
                     valid, reason = validate_completion(candidate.text, row["answer"])
                     reasons.append(reason)
                     if valid:
                         chosen = candidate.text.strip()
                         break
+                    new_rejections.append({
+                        "qa_id": row["qa_id"],
+                        "sample_index": sample_index,
+                        "reason": reason,
+                        "finish_reason": candidate.finish_reason,
+                        "completion": candidate.text,
+                    })
                 if chosen is None:
                     rejection_counts.update(reasons or ["no_completion"])
                     continue
@@ -322,7 +347,10 @@ def main() -> None:
                 })
             with generations_path.open("a") as f:
                 for record in newly_accepted:
-                    f.write(json.dumps(record) + "\n")
+                    f.write(json.dumps(record, ensure_ascii=False) + "\n")
+            with rejections_path.open("a") as f:
+                for record in new_rejections:
+                    f.write(json.dumps(record, ensure_ascii=False) + "\n")
             done = min(start + len(batch), len(pending))
             print(
                 f"generated {done}/{len(pending)} pending rows; "
