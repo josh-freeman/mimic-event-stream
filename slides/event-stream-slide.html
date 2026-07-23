@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Role-tagged causal event stream — slide</title>
+<style>
+  :root{
+    --cond:#2563eb; --cond-bg:#eff6ff;
+    --act:#d97706;  --act-bg:#fffbeb;
+    --lab:#dc2626;  --lab-bg:#fef2f2;
+    --ink:#0f172a; --muted:#64748b; --line:#cbd5e1; --rule:#e2e8f0;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#475569;display:flex;justify-content:center;align-items:center;
+       min-height:100vh;font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;padding:24px}
+  .slide{width:1280px;height:720px;background:#fff;border-radius:14px;
+         box-shadow:0 20px 60px rgba(0,0,0,.35);padding:38px 46px;display:flex;flex-direction:column;color:var(--ink)}
+  /* header */
+  .head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--ink);padding-bottom:12px}
+  h1{font-size:27px;font-weight:700;letter-spacing:-.3px}
+  .sub{font-size:14px;color:var(--muted);margin-top:4px}
+  .legend{display:flex;gap:16px;font-size:13px;font-weight:600}
+  .legend span{display:flex;align-items:center;gap:6px}
+  .dot{width:12px;height:12px;border-radius:3px;display:inline-block}
+  /* timeline */
+  .tlwrap{flex:1;position:relative;margin:14px 4px 4px}
+  .tllabel{font-size:12px;color:var(--muted);font-weight:600;letter-spacing:.4px;text-transform:uppercase}
+  .track{position:absolute;left:0;right:210px;top:208px;height:3px;background:var(--line)}
+  .cap{position:absolute;top:196px;width:2px;height:27px;background:#475569}
+  .cap .t{position:absolute;top:-20px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:12px;font-weight:700;color:#475569}
+  .ev{position:absolute;width:158px}
+  .chip{border:1.5px solid;border-radius:8px;padding:6px 9px;font-size:12.5px;line-height:1.25;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.07)}
+  .chip .v{font-weight:700}
+  .chip .ts{font-size:10.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .stem{position:absolute;width:2px;background:var(--line)}
+  .node{position:absolute;width:11px;height:11px;border-radius:50%;border:2px solid #fff;top:204px;transform:translateX(-50%)}
+  .cond .chip{border-color:var(--cond);background:var(--cond-bg)} .cond .node{background:var(--cond)}
+  .act .chip{border-color:var(--act);background:var(--act-bg)}  .act .node{background:var(--act)}
+  /* label block */
+  .labels{position:absolute;right:0;top:70px;width:196px;border:2px solid var(--lab);background:var(--lab-bg);
+          border-radius:10px;padding:11px 12px}
+  .labels h3{font-size:13px;color:var(--lab);text-transform:uppercase;letter-spacing:.3px}
+  .labels .at{font-size:11px;color:var(--muted);margin:2px 0 8px;font-variant-numeric:tabular-nums}
+  .labels li{font-size:12px;list-style:none;padding:3px 0;border-top:1px solid #fbc5c5}
+  .labels li:first-of-type{border-top:none}
+  .guard{position:absolute;right:206px;top:46px;height:300px;border-left:2px dashed var(--lab)}
+  .gnote{position:absolute;right:212px;top:44px;width:300px;text-align:right;font-size:12px;color:var(--lab);font-weight:600;line-height:1.35}
+  /* cross-admission strip */
+  .cross{display:flex;align-items:center;gap:14px;margin-top:6px;padding:11px 14px;background:#f8fafc;border:1px solid var(--rule);border-radius:10px}
+  .cross .ttl{font-size:12px;font-weight:700;color:var(--ink);width:96px;line-height:1.3}
+  .adms{display:flex;gap:9px;flex:1}
+  .adm{flex:1;border:1px solid var(--line);border-radius:7px;padding:6px 8px;background:#fff}
+  .adm .d{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .adm .hep{display:inline-block;margin-top:3px;font-size:10.5px;font-weight:700;color:var(--lab);background:var(--lab-bg);
+            border:1px solid #fbc5c5;border-radius:4px;padding:1px 5px}
+  .cnote{font-size:11.5px;color:var(--muted);width:188px;line-height:1.35;font-style:italic}
+  /* footer */
+  .foot{display:flex;gap:0;margin-top:12px;border-top:2px solid var(--ink);padding-top:11px}
+  .tk{flex:1;padding:0 16px;font-size:12.5px;line-height:1.4}
+  .tk:not(:last-child){border-right:1px solid var(--rule)}
+  .tk b{display:block;font-size:13px;margin-bottom:2px}
+  .tk .n{color:var(--cond);font-weight:800}
+</style>
+</head>
+<body>
+<div class="slide">
+
+  <div class="head">
+    <div>
+      <h1>One causally-ordered, role-tagged event stream per patient</h1>
+      <div class="sub">Real example · MIMIC-IV demo patient #10000032 · admission 29079034 (Jul 23–25, 2180) — the input to <i>p</i>(condition<sub>t+Δ</sub> | history<sub>≤t</sub>, action<sub>t..t+Δ</sub>)</div>
+    </div>
+    <div class="legend">
+      <span><i class="dot" style="background:var(--cond)"></i>condition</span>
+      <span><i class="dot" style="background:var(--act)"></i>action</span>
+      <span><i class="dot" style="background:var(--lab)"></i>label</span>
+    </div>
+  </div>
+
+  <div class="tlwrap">
+    <div class="tllabel" style="position:absolute;top:0">Within one admission — measurements & interventions interleave in time; every clinician inference sits at the end</div>
+
+    <div class="track"></div>
+    <!-- admit / discharge caps -->
+    <div class="cap" style="left:0"><span class="t">admit · Jul 23 12:35</span></div>
+    <div class="cap" style="right:204px"><span class="t">discharge · Jul 25 17:55</span></div>
+
+    <!-- guard divider + annotation -->
+    <div class="guard"></div>
+    <div class="gnote">leakage guard ↓<br>every label re-anchored<br>after the last real event</div>
+
+    <!-- CONDITION nodes (above axis) -->
+    <div class="cond"><div class="node" style="left:5%"></div>
+      <div class="stem" style="left:5%;top:120px;height:84px"></div>
+      <div class="ev" style="left:calc(5% - 8px);top:64px"><div class="chip"><span class="v">Weight 39.4 kg</span><br><span class="ts">Jul 23 12:36</span></div></div></div>
+    <div class="cond"><div class="node" style="left:17%"></div>
+      <div class="stem" style="left:17%;top:150px;height:54px"></div>
+      <div class="ev" style="left:calc(17% - 8px);top:96px"><div class="chip"><span class="v">Potassium 5.8 mEq/L</span> <span class="ts">[abnormal]</span><br><span class="ts">Jul 23 13:06</span></div></div></div>
+    <div class="cond"><div class="node" style="left:29%"></div>
+      <div class="stem" style="left:29%;top:120px;height:84px"></div>
+      <div class="ev" style="left:calc(29% - 8px);top:64px"><div class="chip"><span class="v">Temp 98.7 °F</span><br><span class="ts">Jul 23 14:00</span></div></div></div>
+    <div class="cond"><div class="node" style="left:60%"></div>
+      <div class="stem" style="left:60%;top:150px;height:54px"></div>
+      <div class="ev" style="left:calc(60% - 8px);top:96px"><div class="chip"><span class="v">PTT 37.6 sec</span> <span class="ts">[abnormal]</span><br><span class="ts">Jul 25 04:45 — last real event</span></div></div></div>
+
+    <!-- ACTION nodes (below axis) -->
+    <div class="act"><div class="node" style="left:40%"></div>
+      <div class="stem" style="left:40%;top:211px;height:46px"></div>
+      <div class="ev" style="left:calc(40% - 8px);top:257px"><div class="chip"><span class="v">Rx Heparin 5000 UNIT</span><br><span class="ts">Jul 23 15:00</span></div></div></div>
+    <div class="act"><div class="node" style="left:50%"></div>
+      <div class="stem" style="left:50%;top:211px;height:76px"></div>
+      <div class="ev" style="left:calc(50% - 8px);top:287px"><div class="chip"><span class="v">Rx Lactulose 30 mL</span><br><span class="ts">Jul 23 17:00</span></div></div></div>
+
+    <!-- LABEL block -->
+    <div class="labels">
+      <h3>discharge diagnoses</h3>
+      <div class="at">all at Jul 25 17:54 · ×15</div>
+      <ul>
+        <li>DRG 312 — Syncope &amp; collapse</li>
+        <li>Dx — Other iatrogenic hypotension</li>
+        <li>Dx — Chronic hepatitis C</li>
+        <li>Dx — Cachexia</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- cross-admission carryover -->
+  <div class="cross">
+    <div class="ttl">Across 4 admissions, 2180</div>
+    <div class="adms">
+      <div class="adm"><div class="d">disch May 7</div><span class="hep">Hep C dx</span></div>
+      <div class="adm"><div class="d">disch Jun 27</div><span class="hep">Hep C dx</span></div>
+      <div class="adm" style="border-color:var(--cond)"><div class="d">disch Jul 25 ◂ shown</div><span class="hep">Hep C dx</span></div>
+      <div class="adm"><div class="d">disch Aug 7</div><span class="hep">Hep C dx</span></div>
+    </div>
+    <div class="cnote">A prior diagnosis legitimately informs later visits — the model is <b>longitudinal</b>; only <b>same-admission</b> label→condition ordering is guarded.</div>
+  </div>
+
+  <!-- footer takeaways -->
+  <div class="foot">
+    <div class="tk"><b>Causal order, by construction</b>condition &lt; action &lt; label on ties; admission is the grouping unit. A discharge diagnosis can never enter the history used to predict the measurement it explains.</div>
+    <div class="tk"><b>Built empirically, not from theory</b>try → inspect → fail → test → redesign. <span class="n">71</span> tests; <span class="n">0</span> same-admission leakage on the demo; 7 failure modes found &amp; fixed.</div>
+    <div class="tk"><b>One representation, two datasets</b>the same Event model + guard already absorbs <b>MIMIC-IV</b> and <b>EHRSHOT</b> (OMOP). Open call for Hao: add a 4th <b>context</b> role (≈1.26M rows of patient background).</div>
+  </div>
+
+</div>
+</body>
+</html>

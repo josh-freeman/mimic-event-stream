@@ -1,0 +1,31 @@
+max_steps = 300
+
+[model]
+name = "Qwen/Qwen3-14B"
+fsdp_cpu_offload = true
+optim_cpu_offload = true
+
+[data]
+name = "/orcd/pool/007/joshinou/tte_rl_data/panel_v1/sft_direct"
+seq_len = 2048
+batch_size = 2
+
+[val]
+interval = 100
+eval_on_start = true
+
+[val.data]
+name = "/orcd/pool/007/joshinou/tte_rl_data/panel_v1/sft_direct_val"
+seq_len = 2048
+batch_size = 16
+
+[wandb]
+project = "tte-sft-panel"
+name = "panel-v1-14b"
+
+[ckpt]
+interval = 100
+weights_only = true
+
+[optim]
+lr = 1e-5

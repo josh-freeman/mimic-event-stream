@@ -1,0 +1,17 @@
+# SFT warmup for Qwen3-1.7B on rejection-sampled correct action-QA trajectories.
+# `uv run sft @ tte/rl/configs/sft_1.7b.toml --output-dir <sft_out>` (from prime-rl).
+max_steps = 120
+
+[ckpt]   # checkpoint at the end → the RL base model
+
+[model]
+name = "Qwen/Qwen3-1.7B"
+
+[data]
+# LOCAL parquet dir (MIMIC-derived → never the HF Hub). load_dataset(dir, split=train).
+name = "/orcd/pool/007/joshinou/tte_rl_data/sft"
+seq_len = 8192   # fits prompt (~1.7k tok) + up to 4096-tok completion; 4096 truncated long CoT
+batch_size = 16
+
+[optim]
+lr = 1e-5

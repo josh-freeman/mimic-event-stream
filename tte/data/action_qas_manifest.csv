@@ -1,0 +1,14 @@
+cohort,dataset,ground_truth_type,answer_class,n
+generic,mimic4_demo,observed,A,926
+generic,mimic4_demo,observed,B,972
+generic,mimic4_demo,observed,C,1020
+generic,mimic4_demo,observed,D,927
+generic,mimic4_full,observed,A,92044
+generic,mimic4_full,observed,B,92473
+generic,mimic4_full,observed,C,92895
+generic,mimic4_full,observed,D,92943
+
+# majority_baseline per dataset
+dataset,majority_class,majority_accuracy,n_items
+mimic4_demo,C,0.2653,3845
+mimic4_full,D,0.2510,370355

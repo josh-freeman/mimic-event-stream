@@ -1,0 +1,17 @@
+cohort,dataset,ground_truth_type,answer_class,n
+c1_aki_rrt,mimic4,observed,A,6
+c1_aki_rrt,mimic4,observed,B,5
+c1_aki_rrt,mimic4,observed,C,16
+c1_aki_rrt,mimic4,observed,D,1
+c1_aki_rrt,mimic4,rule,A,28
+c2_vasopressor,mimic4,observed,A,10
+c2_vasopressor,mimic4,observed,B,6
+c2_vasopressor,mimic4,observed,C,2
+c2_vasopressor,mimic4,observed,D,3
+c2_vasopressor,mimic4,rule,C,21
+c3_sepsis_fluid,mimic4,rule,B,57
+generic,ehrshot,observed,B,3
+generic,ehrshot,observed,C,2
+generic,mimic4,observed,A,2
+generic,mimic4,observed,B,21
+generic,mimic4,observed,C,37

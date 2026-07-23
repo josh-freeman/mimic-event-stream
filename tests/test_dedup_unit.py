@@ -13,8 +13,8 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from stream_builder.dedup import analyte_token, dedup_chart_lab_echoes
-from stream_builder.events import Event, Role, TimeResolution
+from mimic_event_stream.dedup import analyte_token, dedup_chart_lab_echoes
+from mimic_event_stream.events import Event, Role, TimeResolution
 
 T = datetime(2180, 1, 1, 12, 0)
 CHART_LAB_ITEMID = 220645  # a Labs-category chartevents itemid

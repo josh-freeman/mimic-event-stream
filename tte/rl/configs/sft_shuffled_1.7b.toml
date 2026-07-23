@@ -1,0 +1,30 @@
+# Shuffled-label CONTROL: train on randomized labels, validate on REAL held-out.
+# If val loss stays ~ln(4) while train loss falls -> the real run's low val loss was genuine
+# input->label structure, not a loss/memorization artifact.
+max_steps = 750
+
+[model]
+name = "Qwen/Qwen3-1.7B"
+
+[data]
+name = "/orcd/pool/007/joshinou/tte_rl_data/sft_direct_shuffled"
+seq_len = 3072
+batch_size = 16
+
+[val]
+interval = 100
+eval_on_start = true
+
+[val.data]
+name = "/orcd/pool/007/joshinou/tte_rl_data/sft_direct_val"
+seq_len = 3072
+batch_size = 128
+
+[wandb]
+project = "tte-sft-direct"
+name = "direct-1.7b-shuffled"
+
+[ckpt]
+
+[optim]
+lr = 1e-5

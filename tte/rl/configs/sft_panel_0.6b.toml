@@ -1,0 +1,28 @@
+max_steps = 750
+
+[model]
+name = "Qwen/Qwen3-0.6B"
+
+[data]
+name = "/orcd/pool/007/joshinou/tte_rl_data/panel_v1/sft_direct"
+seq_len = 3072
+batch_size = 16
+
+[val]
+interval = 100
+eval_on_start = true
+
+[val.data]
+name = "/orcd/pool/007/joshinou/tte_rl_data/panel_v1/sft_direct_val"
+seq_len = 3072
+batch_size = 128
+
+[wandb]
+project = "tte-sft-panel"
+name = "panel-v1-0.6b"
+
+[ckpt]
+interval = 150
+
+[optim]
+lr = 1e-5

@@ -1,0 +1,51 @@
+# GRPO RL on single-turn action prediction — Qwen3-1.7B (PoC).
+# `uv run rl @ tte/rl/configs/grpo_1.7b.toml` (run from the prime-rl checkout, with our
+# mimic-action env installed). Trainer + vLLM inference colocate on one H100 node.
+max_steps = 150
+seq_len = 8192   # longer context: room for long patient-history prompt + 3072-tok completion
+
+[model]
+# RL-from-SFT: init policy from the rejection-sampled SFT warmup checkpoint (not raw base).
+name = "/orcd/pool/007/joshinou/prime-rl/outputs_sft/weights/step_120"
+
+[wandb]
+project = "tte-rl"
+name = "action-grpo-1.7b"
+
+[orchestrator]
+batch_size = 16          # smaller batch to afford longer completions in 6h
+group_size = 8           # GRPO rollouts per prompt (group-relative advantage)
+
+[orchestrator.algo]
+type = "grpo"            # group-relative policy optimization (the default)
+
+[orchestrator.train.sampling]
+max_completion_tokens = 3072   # more headroom over the ~1400-tok reasoning to cut truncation (prev run: variable 0-88%)
+
+# Train env = train split (disjoint patients).
+[[orchestrator.train.env]]
+id = "mimic-action"
+args = { data_dir = "/orcd/pool/007/joshinou/tte_rl_data", split = "train" }
+
+# Periodic held-out eval → a before/during/after reward curve (not just step 1).
+[orchestrator.eval]
+interval = 30
+
+# Held-out eval = eval split (env-id reuse; disjoint patients from train).
+[[orchestrator.eval.env]]
+id = "mimic-action"
+name = "mimic-action-eval"
+args = { data_dir = "/orcd/pool/007/joshinou/tte_rl_data", split = "eval", num_examples = 256 }
+
+[trainer.optim]
+lr = 1e-6    # conservative for RL-from-SFT
+
+[ckpt]                   # full (optimizer+scheduler+dataloader) checkpoints → exact resume
+interval = 30            # save every 30 steps (matches eval cadence); preemption loses <=30 steps
+keep_last = 2            # bound pool disk: retain only the 2 most recent step checkpoints
+
+[inference]
+
+# Qwen3-1.7B isn't a PrimeIntellect clone → use the default renderer (apply_chat_template).
+[orchestrator.renderer]
+name = "default"

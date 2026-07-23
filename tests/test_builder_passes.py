@@ -9,12 +9,12 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 
-from stream_builder.builder import (
+from mimic_event_stream.builder import (
     Visit,
     _reanchor_admission_labels,
     _relink_orphan_events,
 )
-from stream_builder.events import Event, Role, TimeResolution
+from mimic_event_stream.events import Event, Role, TimeResolution
 
 A0 = datetime(2020, 1, 1, 10, 0)
 

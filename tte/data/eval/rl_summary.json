@@ -1,0 +1,172 @@
+{
+ "run": "grpo_1.7b (fair; 2048-tok completions)",
+ "model": "Qwen/Qwen3-1.7B",
+ "task": "action_prediction (single-turn)",
+ "algo": "GRPO",
+ "group_size": 8,
+ "batch_size": 16,
+ "steps": 30,
+ "max_completion_tokens": 2048,
+ "reward_note": "reward = 1.0*correct + 0.1*has_letter (max 1.1); random+format \u2248 0.35",
+ "train_reward": [
+  {
+   "step": 1,
+   "reward": 0.35,
+   "trunc": 31.2
+  },
+  {
+   "step": 2,
+   "reward": 0.1,
+   "trunc": 22.2
+  },
+  {
+   "step": 3,
+   "reward": 0.1,
+   "trunc": 28.6
+  },
+  {
+   "step": 4,
+   "reward": 0.2765,
+   "trunc": 23.5
+  },
+  {
+   "step": 5,
+   "reward": 0.1,
+   "trunc": 43.8
+  },
+  {
+   "step": 6,
+   "reward": 0.2875,
+   "trunc": 43.8
+  },
+  {
+   "step": 7,
+   "reward": 0.1,
+   "trunc": 35.0
+  },
+  {
+   "step": 8,
+   "reward": 0.1667,
+   "trunc": 20.0
+  },
+  {
+   "step": 9,
+   "reward": 0.3143,
+   "trunc": 50.0
+  },
+  {
+   "step": 10,
+   "reward": 0.2667,
+   "trunc": 66.7
+  },
+  {
+   "step": 11,
+   "reward": 0.2176,
+   "trunc": 47.1
+  },
+  {
+   "step": 12,
+   "reward": 0.1667,
+   "trunc": 33.3
+  },
+  {
+   "step": 13,
+   "reward": 0.4125,
+   "trunc": 50.0
+  },
+  {
+   "step": 14,
+   "reward": 0.2429,
+   "trunc": 78.6
+  },
+  {
+   "step": 15,
+   "reward": 0.1,
+   "trunc": 42.1
+  },
+  {
+   "step": 16,
+   "reward": 0.1,
+   "trunc": 7.1
+  },
+  {
+   "step": 17,
+   "reward": 0.1556,
+   "trunc": 55.6
+  },
+  {
+   "step": 18,
+   "reward": 0.1,
+   "trunc": 27.3
+  },
+  {
+   "step": 19,
+   "reward": 0.1625,
+   "trunc": 75.0
+  },
+  {
+   "step": 20,
+   "reward": 0.1,
+   "trunc": 18.8
+  },
+  {
+   "step": 21,
+   "reward": 0.2111,
+   "trunc": 55.6
+  },
+  {
+   "step": 22,
+   "reward": 0.1,
+   "trunc": 12.5
+  },
+  {
+   "step": 23,
+   "reward": 0.1,
+   "trunc": 6.7
+  },
+  {
+   "step": 24,
+   "reward": 0.3,
+   "trunc": 13.3
+  },
+  {
+   "step": 25,
+   "reward": 0.1625,
+   "trunc": 37.5
+  },
+  {
+   "step": 26,
+   "reward": 0.225,
+   "trunc": 62.5
+  },
+  {
+   "step": 27,
+   "reward": 0.1,
+   "trunc": 43.8
+  },
+  {
+   "step": 28,
+   "reward": 0.1,
+   "trunc": 31.2
+  },
+  {
+   "step": 29,
+   "reward": 0.475,
+   "trunc": 31.2
+  },
+  {
+   "step": 30,
+   "reward": 0.1,
+   "trunc": 25.0
+  }
+ ],
+ "eval_reward": [
+  {
+   "step": 1,
+   "reward": 0.1664
+  }
+ ],
+ "reward_first8": 0.185,
+ "reward_last8": 0.195,
+ "finding": "Fair run (2048-tok completions \u2192 truncation down to ~20\u201350% from 100%). GRPO ran cleanly for 30 steps but reward stays noisy with NO upward trend (first-8-step mean 0.19 vs last-8 0.20); many steps at 0.10 = format-only (wrong answer). Held-out eval reward 0.166. So a short GRPO run does NOT lift Qwen3-1.7B above the floor on this task \u2014 matching the scaling result that these observed-next-action tasks are hard. Correct-answer reward is sparse, so GRPO advantage is mostly noise; a longer run / denser reward / bigger model would be the next lever."
+}
