@@ -4,6 +4,7 @@ from collections import Counter
 
 from tte.rl.build_sft_cot import (
     complete_panel_records,
+    rendered_token_stats,
     split_completion,
     teacher_messages,
     validate_completion,
@@ -96,3 +97,15 @@ def test_only_complete_panels_are_emitted_and_remain_balanced():
     )
     assert records == []
     assert dropped == {"incomplete_teacher_panel": 1}
+
+
+def test_rendered_token_stats_handles_batch_encoding_mapping():
+    class FakeTokenizer:
+        def apply_chat_template(self, *_args, **_kwargs):
+            return {"input_ids": [[1, 2, 3, 4, 5]], "attention_mask": [[1] * 5]}
+
+    records = [{"messages": [{"role": "assistant", "content": "Answer: A"}]}]
+    stats = rendered_token_stats(FakeTokenizer(), records, seq_len=4)
+    assert stats["min"] == 5
+    assert stats["max"] == 5
+    assert stats["over_seq_len"] == 1

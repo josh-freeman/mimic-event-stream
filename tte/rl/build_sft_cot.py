@@ -26,6 +26,7 @@ import argparse
 import json
 import re
 import sys
+from collections.abc import Mapping
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -195,17 +196,24 @@ def _student_contract() -> str:
 
 def rendered_token_stats(tokenizer, records: list[dict], seq_len: int) -> dict[str, int | float]:
     """Audit the actual Qwen chat rendering before SFT can truncate examples."""
-    lengths = sorted(
-        len(
-            tokenizer.apply_chat_template(
-                record["messages"],
-                tokenize=True,
-                add_generation_prompt=False,
-                enable_thinking=True,
-            )
+    lengths = []
+    for record in records:
+        rendered = tokenizer.apply_chat_template(
+            record["messages"],
+            tokenize=True,
+            add_generation_prompt=False,
+            enable_thinking=True,
         )
-        for record in records
-    )
+        # vLLM's tokenizer wrapper may return a BatchEncoding-like mapping,
+        # whereas transformers normally returns the input-id list directly.
+        if isinstance(rendered, Mapping):
+            rendered = rendered["input_ids"]
+        if rendered and isinstance(rendered[0], list):
+            if len(rendered) != 1:
+                raise ValueError("expected one rendered sequence per SFT record")
+            rendered = rendered[0]
+        lengths.append(len(rendered))
+    lengths.sort()
     if not lengths:
         return {"count": 0, "over_seq_len": 0}
 
@@ -238,7 +246,7 @@ def main() -> None:
     ap.add_argument("--samples-per-item", type=int, default=2)
     ap.add_argument("--temperature", type=float, default=0.6)
     ap.add_argument("--top-p", type=float, default=0.9)
-    ap.add_argument("--max-tokens", type=int, default=512)
+    ap.add_argument("--max-tokens", type=int, default=768)
     ap.add_argument("--tensor-parallel-size", type=int, default=1)
     ap.add_argument("--seed", type=int, default=17)
     ap.add_argument("--min-panel-coverage", type=float, default=0.95)

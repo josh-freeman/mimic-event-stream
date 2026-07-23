@@ -32,6 +32,7 @@ uv run python "$REPO/tte/rl/build_sft_cot.py" \
   --model "$MODEL" \
   --out-dir "$OUT_ROOT/sft_cot_8b_train" \
   --samples-per-item "${SAMPLES_PER_ITEM:-2}" \
+  --max-tokens "${MAX_TOKENS:-768}" \
   --student-seq-len 3072 \
   "${extra_args[@]}"
 uv run python "$REPO/tte/rl/build_sft_cot.py" \
@@ -39,6 +40,7 @@ uv run python "$REPO/tte/rl/build_sft_cot.py" \
   --model "$MODEL" \
   --out-dir "$OUT_ROOT/sft_cot_8b_val" \
   --samples-per-item "${SAMPLES_PER_ITEM:-2}" \
+  --max-tokens "${MAX_TOKENS:-768}" \
   --student-seq-len 3072 \
   "${extra_args[@]}"
 echo "COT_GENERATION_OK $(date -Is)" > "$OUT_ROOT/COT_GENERATION_STATUS"
